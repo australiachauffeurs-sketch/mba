@@ -7,6 +7,7 @@ import { createBrowserClient } from "@supabase/ssr";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/lib/demo-accounts";
 
 function LoginForm() {
   const router = useRouter();
@@ -18,6 +19,7 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [demoLoading, setDemoLoading] = useState<string | null>(null);
 
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -26,6 +28,18 @@ function LoginForm() {
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
+    await signIn(email, password);
+  }
+
+  async function handleDemoLogin(demoEmail: string) {
+    setEmail(demoEmail);
+    setPassword(DEMO_PASSWORD);
+    setDemoLoading(demoEmail);
+    await signIn(demoEmail, DEMO_PASSWORD);
+    setDemoLoading(null);
+  }
+
+  async function signIn(email: string, password: string) {
     setError("");
     setLoading(true);
 
@@ -47,7 +61,7 @@ function LoginForm() {
     // /admin pages are also guarded by the admin password, so sending users back there is safe.
     const backToAllowed = redirectTo.startsWith(`/${role}`) || redirectTo.startsWith("/admin");
     const dest = redirectTo && backToAllowed ? redirectTo : `/${role}`;
-    window.location.href = dest;
+    window.location.assign(dest);
   }
 
   return (
@@ -107,7 +121,7 @@ function LoginForm() {
 
       <div className="mt-6 pt-6 border-t border-slate-100 text-center">
         <p className="text-sm text-slate-500">
-          Don't have an account?{" "}
+          Don&apos;t have an account?{" "}
           <Link href="/auth/signup" className="text-indigo-600 font-medium hover:underline">
             Create your profile
           </Link>
@@ -117,15 +131,13 @@ function LoginForm() {
       <div className="mt-6">
         <p className="text-xs text-center text-slate-400 mb-3">Quick demo access</p>
         <div className="grid grid-cols-2 gap-2">
-          {[
-            { role: "Student", email: "priya.sharma@mba.edu" },
-            { role: "Alumni", email: "sarah.chen@paybridgefintech.com" },
-            { role: "Faculty", email: "d.kumar@university.edu" },
-            { role: "Investor", email: "r.tanaka@asiacapital.vc" },
-          ].map((d) => (
-            <button key={d.role} onClick={() => { setEmail(d.email); setPassword("Demo@2026!"); }}
-              className="text-xs px-3 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 hover:border-indigo-300 transition-colors text-left">
-              <span className="font-medium text-slate-800">{d.role}</span>
+          {DEMO_ACCOUNTS.map((d) => (
+            <button key={d.role} type="button" disabled={loading} onClick={() => handleDemoLogin(d.email)}
+              className="text-xs px-3 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 hover:border-indigo-300 transition-colors text-left disabled:opacity-60 disabled:cursor-wait">
+              <span className="font-medium text-slate-800 flex items-center gap-1.5">
+                {d.role}
+                {demoLoading === d.email && <Loader2 className="w-3 h-3 animate-spin" />}
+              </span>
               <br />
               <span className="text-slate-400 truncate block">{d.email.split("@")[0]}</span>
             </button>
