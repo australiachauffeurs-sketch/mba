@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
+import { registerAccount } from "@/lib/profile-setup";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ArrowRight, CheckCircle, Loader2, AlertCircle, Eye, EyeOff, GraduationCap } from "lucide-react";
@@ -157,33 +158,20 @@ export default function StudentSignupPage() {
     setLoading(true);
 
     try {
-      const { data: authData, error: signUpError } = await supabase.auth.signUp({
+      const { needsEmailConfirmation } = await registerAccount(supabase, {
         email: form.email,
         password: form.password,
-        options: { data: { full_name: form.fullName, role: "student" } },
-      });
-
-      if (signUpError) throw new Error(signUpError.message);
-      if (!authData.user) throw new Error("Signup failed. Please try again.");
-
-      const uid = authData.user.id;
-
-      await supabase.from("profiles").upsert({
-        id: uid,
         role: "student",
-        full_name: form.fullName,
-        email: form.email,
+        fullName: form.fullName,
+        profile: {
         bio: form.bio,
         phone: form.phone,
         nationality: form.nationality,
         date_of_birth: form.dateOfBirth,
         gender: form.gender,
         linkedin_url: form.linkedinUrl,
-        is_profile_complete: true,
-      });
-
-      await supabase.from("student_profiles").upsert({
-        profile_id: uid,
+        },
+        details: {
         program: form.program,
         specialization: form.specialization,
         graduation_year: parseInt(form.expectedGraduation),
@@ -200,8 +188,10 @@ export default function StudentSignupPage() {
         previous_role: form.previousRole,
         looking_for: form.lookingFor,
         open_to_mentor: form.openToMentor,
+        },
       });
 
+      if (!needsEmailConfirmation) { window.location.assign("/student"); return; }
       setDone(true);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");

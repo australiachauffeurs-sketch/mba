@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
+import { registerAccount } from "@/lib/profile-setup";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ArrowRight, CheckCircle, Loader2, AlertCircle, Eye, EyeOff, TrendingUp } from "lucide-react";
@@ -101,28 +102,26 @@ export default function InvestorSignupPage() {
     const err = validateStep(); if (err) { setError(err); return; }
     setError(""); setLoading(true);
     try {
-      const { data: authData, error: signUpError } = await supabase.auth.signUp({
-        email: form.email, password: form.password,
-        options: { data: { full_name: form.fullName, role: "investor" } },
-      });
-      if (signUpError) throw new Error(signUpError.message);
-      if (!authData.user) throw new Error("Signup failed.");
-      const uid = authData.user.id;
-      await supabase.from("profiles").upsert({
-        id: uid, role: "investor", full_name: form.fullName, email: form.email, bio: form.bio,
-        phone: form.phone, nationality: form.nationality, date_of_birth: form.dateOfBirth,
-        gender: form.gender, linkedin_url: form.linkedinUrl, is_profile_complete: true,
-      });
-      await supabase.from("investor_profiles").upsert({
-        profile_id: uid, firm_name: form.firmName, firm_type: form.firmType,
+      // Column names match investor_profiles: firm (not firm_name), industries (not sectors).
+      // There is no firm_type column, so it isn't sent.
+      const { needsEmailConfirmation } = await registerAccount(supabase, {
+        email: form.email, password: form.password, role: "investor", fullName: form.fullName,
+        profile: {
+          bio: form.bio, phone: form.phone, nationality: form.nationality, date_of_birth: form.dateOfBirth,
+          gender: form.gender, linkedin_url: form.linkedinUrl,
+        },
+        details: {
+        firm: form.firmName,
         firm_website: form.firmWebsite, aum_range: form.aum, firm_location: form.firmLocation,
-        stage_focus: form.stageFocus, sectors: form.sectors, geographies: form.geographies,
+        stage_focus: form.stageFocus, industries: form.sectors, geographies: form.geographies,
         check_size_min: form.checkSizeMin ? parseFloat(form.checkSizeMin) : null,
         check_size_max: form.checkSizeMax ? parseFloat(form.checkSizeMax) : null,
         thesis_description: form.thesisDescription, notable_investments: form.notableInvestments,
         portfolio_count: form.portfolioCount ? parseInt(form.portfolioCount) : 0,
         twitter_url: form.twitterUrl, alumni_connection: form.alumniConnection,
+        },
       });
+      if (!needsEmailConfirmation) { window.location.assign("/investor"); return; }
       setDone(true);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Something went wrong.");

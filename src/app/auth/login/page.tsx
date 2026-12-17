@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/lib/demo-accounts";
+import { ensureProfile } from "@/lib/profile-setup";
 
 function LoginForm() {
   const router = useRouter();
@@ -56,8 +57,15 @@ function LoginForm() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setError("Login failed. Please try again."); setLoading(false); return; }
 
-    const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
-    const role = profile?.role || "student";
+    // Creates the profile from the sign-up form data on the first sign-in after email confirmation.
+    let role: string;
+    try {
+      role = (await ensureProfile(supabase, user)) || "student";
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load your profile.");
+      setLoading(false);
+      return;
+    }
     // /admin pages are also guarded by the admin password, so sending users back there is safe.
     const backToAllowed = redirectTo.startsWith(`/${role}`) || redirectTo.startsWith("/admin");
     const dest = redirectTo && backToAllowed ? redirectTo : `/${role}`;

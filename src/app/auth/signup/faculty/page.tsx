@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
+import { registerAccount } from "@/lib/profile-setup";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ArrowRight, CheckCircle, Loader2, AlertCircle, Eye, EyeOff, BookOpen } from "lucide-react";
@@ -95,26 +96,20 @@ export default function FacultySignupPage() {
     const err = validateStep(); if (err) { setError(err); return; }
     setError(""); setLoading(true);
     try {
-      const { data: authData, error: signUpError } = await supabase.auth.signUp({
-        email: form.email, password: form.password,
-        options: { data: { full_name: form.fullName, role: "faculty" } },
-      });
-      if (signUpError) throw new Error(signUpError.message);
-      if (!authData.user) throw new Error("Signup failed.");
-      const uid = authData.user.id;
-      await supabase.from("profiles").upsert({
-        id: uid, role: "faculty", full_name: form.fullName, email: form.email, bio: form.bio,
-        phone: form.phone, nationality: form.nationality, gender: form.gender, is_profile_complete: true,
-      });
-      await supabase.from("faculty_profiles").upsert({
-        profile_id: uid, department: form.department, designation: form.designation,
+      const { needsEmailConfirmation } = await registerAccount(supabase, {
+        email: form.email, password: form.password, role: "faculty", fullName: form.fullName,
+        profile: { bio: form.bio, phone: form.phone, nationality: form.nationality, gender: form.gender },
+        details: {
+        department: form.department, designation: form.designation,
         joining_year: parseInt(form.joiningYear), faculty_id: form.facultyId,
         google_scholar_url: form.googleScholarUrl, orcid_id: form.orcidId,
         publications_count: form.publicationsCount ? parseInt(form.publicationsCount) : 0,
         h_index: form.hIndex ? parseInt(form.hIndex) : 0,
         research_areas: form.researchAreas, active_grants: form.activeGrants,
         open_to_collaborate: form.openToCollaborate,
+        },
       });
+      if (!needsEmailConfirmation) { window.location.assign("/faculty"); return; }
       setDone(true);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Something went wrong.");

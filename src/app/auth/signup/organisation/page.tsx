@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
+import { registerAccount } from "@/lib/profile-setup";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -114,26 +115,13 @@ export default function OrganisationSignupPage() {
     setError("");
     setLoading(true);
     try {
-      const { data: authData, error: signUpError } = await supabase.auth.signUp({
+      const { needsEmailConfirmation } = await registerAccount(supabase, {
         email: form.email,
         password: form.password,
-        options: { data: { full_name: form.orgName, role: "organisation" } },
-      });
-      if (signUpError) throw new Error(signUpError.message);
-      if (!authData.user) throw new Error("Signup failed.");
-      const uid = authData.user.id;
-
-      await supabase.from("profiles").upsert({
-        id: uid,
         role: "organisation",
-        full_name: form.orgName,
-        email: form.email,
-        phone: form.phone,
-        is_profile_complete: true,
-      });
-
-      await supabase.from("organisation_profiles").upsert({
-        profile_id: uid,
+        fullName: form.orgName,
+        profile: { phone: form.phone },
+        details: {
         headline: form.headline,
         description: form.description,
         org_type: form.orgType || null,
@@ -143,8 +131,10 @@ export default function OrganisationSignupPage() {
         location: form.location,
         website: form.website,
         linkedin_url: form.linkedinUrl,
+        },
       });
 
+      if (!needsEmailConfirmation) { window.location.assign("/organisation"); return; }
       setDone(true);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Something went wrong.");

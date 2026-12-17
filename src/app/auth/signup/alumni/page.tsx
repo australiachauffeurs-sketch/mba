@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
+import { registerAccount } from "@/lib/profile-setup";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ArrowRight, CheckCircle, Loader2, AlertCircle, Eye, EyeOff, Briefcase } from "lucide-react";
@@ -106,26 +107,22 @@ export default function AlumniSignupPage() {
     const err = validateStep(); if (err) { setError(err); return; }
     setError(""); setLoading(true);
     try {
-      const { data: authData, error: signUpError } = await supabase.auth.signUp({
-        email: form.email, password: form.password,
-        options: { data: { full_name: form.fullName, role: "alumni" } },
+      // alumni_profiles has no program/specialization columns, so they're not sent.
+      const { needsEmailConfirmation } = await registerAccount(supabase, {
+        email: form.email, password: form.password, role: "alumni", fullName: form.fullName,
+        profile: {
+          bio: form.bio, phone: form.phone, nationality: form.nationality, date_of_birth: form.dateOfBirth,
+          gender: form.gender, linkedin_url: form.linkedinUrl,
+        },
+        details: {
+          graduation_year: parseInt(form.graduationYear), batch_year: parseInt(form.batchYear),
+          roll_number: form.rollNumber, company: form.company, job_title: form.jobTitle,
+          industry: form.industry, years_of_experience: parseInt(form.yearsOfExperience) || 0,
+          open_to_mentor: form.openToMentor, open_to_hire: form.openToHire,
+          areas_of_expertise: form.areasOfExpertise,
+        },
       });
-      if (signUpError) throw new Error(signUpError.message);
-      if (!authData.user) throw new Error("Signup failed.");
-      const uid = authData.user.id;
-      await supabase.from("profiles").upsert({
-        id: uid, role: "alumni", full_name: form.fullName, email: form.email, bio: form.bio,
-        phone: form.phone, nationality: form.nationality, date_of_birth: form.dateOfBirth,
-        gender: form.gender, linkedin_url: form.linkedinUrl, is_profile_complete: true,
-      });
-      await supabase.from("alumni_profiles").upsert({
-        profile_id: uid, program: form.program, specialization: form.specialization,
-        graduation_year: parseInt(form.graduationYear), batch_year: parseInt(form.batchYear),
-        roll_number: form.rollNumber, company: form.company, job_title: form.jobTitle,
-        industry: form.industry, years_of_experience: parseInt(form.yearsOfExperience) || 0,
-        open_to_mentor: form.openToMentor, open_to_hire: form.openToHire,
-        areas_of_expertise: form.areasOfExpertise,
-      });
+      if (!needsEmailConfirmation) { window.location.assign("/alumni"); return; }
       setDone(true);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
