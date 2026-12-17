@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
+import { ADMIN_COOKIE, verifyAdminSessionToken } from "@/lib/admin-session";
 
+// Wraps every admin page except /admin/login, which lives outside this group.
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
-  const session = cookieStore.get("admin_session");
-  if (!session || session.value !== "authenticated") {
+  if (!(await verifyAdminSessionToken(cookieStore.get(ADMIN_COOKIE)?.value))) {
     redirect("/admin/login");
   }
 

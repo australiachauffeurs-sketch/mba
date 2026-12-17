@@ -1,17 +1,27 @@
 "use server";
 
 import { cookies } from "next/headers";
+import {
+  ADMIN_COOKIE,
+  ADMIN_SESSION_MAX_AGE,
+  checkAdminPassword,
+  createAdminSessionToken,
+} from "@/lib/admin-session";
 
 export async function adminLogin(password: string): Promise<{ ok: boolean }> {
-  const adminPassword = process.env.ADMIN_PASSWORD || "Admin@UniConnect2025";
-  if (password !== adminPassword) return { ok: false };
+  if (typeof password !== "string" || !(await checkAdminPassword(password))) {
+    return { ok: false };
+  }
+
+  const token = await createAdminSessionToken();
+  if (!token) return { ok: false };
 
   const cookieStore = await cookies();
-  cookieStore.set("admin_session", "authenticated", {
+  cookieStore.set(ADMIN_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    maxAge: 60 * 60 * 8, // 8 hours
+    maxAge: ADMIN_SESSION_MAX_AGE,
     path: "/",
   });
 
@@ -20,5 +30,5 @@ export async function adminLogin(password: string): Promise<{ ok: boolean }> {
 
 export async function adminLogout(): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.delete("admin_session");
+  cookieStore.delete(ADMIN_COOKIE);
 }

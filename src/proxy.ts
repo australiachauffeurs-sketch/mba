@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { ADMIN_COOKIE, verifyAdminSessionToken } from "@/lib/admin-session";
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -33,6 +34,15 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";
     url.searchParams.set("redirectTo", pathname);
+    return NextResponse.redirect(url);
+  }
+
+  // Admin pages also need a valid signed admin session (the login page is exempt).
+  const isAdminPanel = pathname.startsWith("/admin") && !pathname.startsWith("/admin/login");
+  if (isAdminPanel && !(await verifyAdminSessionToken(request.cookies.get(ADMIN_COOKIE)?.value))) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/admin/login";
+    url.search = "";
     return NextResponse.redirect(url);
   }
 

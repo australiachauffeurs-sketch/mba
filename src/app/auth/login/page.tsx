@@ -44,7 +44,9 @@ function LoginForm() {
 
     const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
     const role = profile?.role || "student";
-    const dest = redirectTo && redirectTo.startsWith(`/${role}`) ? redirectTo : `/${role}`;
+    // /admin pages are also guarded by the admin password, so sending users back there is safe.
+    const backToAllowed = redirectTo.startsWith(`/${role}`) || redirectTo.startsWith("/admin");
+    const dest = redirectTo && backToAllowed ? redirectTo : `/${role}`;
     window.location.href = dest;
   }
 
