@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import OpenAI from "openai"
+import { checkAiQuota } from "@/lib/ai-quota";
 
 export interface RoadmapAction {
   title: string
@@ -199,6 +200,14 @@ export async function GET() {
         career_roadmap_at: fallback.generatedAt,
       }).eq("profile_id", user.id)
       return NextResponse.json(fallback)
+    }
+
+    // Each generation costs OpenAI credits, so cap how often one user can trigger it.
+
+    if (!(await checkAiQuota(user.id, "career-roadmap"))) {
+
+      return NextResponse.json({ error: "Daily AI limit reached. Please try again tomorrow." }, { status: 429 });
+
     }
 
     const openai = new OpenAI({ apiKey })

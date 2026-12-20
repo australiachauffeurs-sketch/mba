@@ -37,11 +37,24 @@ function scoreRelevance(text: string, keywords: string[]): number {
   return keywords.length > 0 ? matches.length / keywords.length : 0
 }
 
+// Vercel Cron calls the path with GET and sends "Authorization: Bearer <CRON_SECRET>".
+export async function GET(req: Request) {
+  return runCareerGps(req)
+}
+
 export async function POST(req: Request) {
-  // Verify this is called by Vercel cron or internal
+  return runCareerGps(req)
+}
+
+async function runCareerGps(req: Request) {
+  // Refuse to run without a secret: this uses the service role and writes for every student.
   const authHeader = req.headers.get("authorization")
   const cronSecret = process.env.CRON_SECRET
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+  if (!cronSecret) {
+    console.error("career-gps cron: CRON_SECRET is not set")
+    return NextResponse.json({ error: "CRON_SECRET not configured" }, { status: 503 })
+  }
+  if (authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
@@ -54,10 +67,14 @@ export async function POST(req: Request) {
     // Fetch all students who have set a career goal
     const { data: students, error: studentsError } = await supabase
       .from("student_profiles")
-      .select("id, career_goal, custom_career_goal, skills, career_interests, ai_enriched_at")
+      .select("profile_id, career_goal, custom_career_goal, skills, career_interests, ai_enriched_at")
       .not("career_goal", "is", null)
 
-    if (studentsError || !students?.length) {
+    if (studentsError) {
+      console.error("career-gps cron: could not load students", studentsError.message)
+      return NextResponse.json({ error: "students_query_failed" }, { status: 500 })
+    }
+    if (!students?.length) {
       return NextResponse.json({ enriched: 0, message: "No students with goals" })
     }
 
@@ -112,13 +129,13 @@ export async function POST(req: Request) {
           const { count } = await supabase
             .from("career_gps_updates")
             .select("*", { count: "exact", head: true })
-            .eq("student_id", student.id)
+            .eq("student_id", student.profile_id)
             .eq("reference_id", opp.id)
             .eq("reference_type", "opportunity")
 
           if ((count ?? 0) === 0) {
             inserts.push({
-              student_id: student.id,
+              student_id: student.profile_id,
               type: "opportunity",
               title: opp.title,
               description: `${opp.type || "Opportunity"} at ${opp.company || "Company"}. ${(opp.description || "").slice(0, 150)}`,
@@ -140,7 +157,7 @@ export async function POST(req: Request) {
           const { count } = await supabase
             .from("career_gps_updates")
             .select("*", { count: "exact", head: true })
-            .eq("student_id", student.id)
+            .eq("student_id", student.profile_id)
             .eq("reference_id", event.id)
             .eq("reference_type", "event")
 
@@ -149,7 +166,7 @@ export async function POST(req: Request) {
               ? new Date(event.event_date).toLocaleDateString("en-AU", { weekday: "short", month: "short", day: "numeric" })
               : "TBA"
             inserts.push({
-              student_id: student.id,
+              student_id: student.profile_id,
               type: "event",
               title: event.title,
               description: `${event.type === "club" ? "Club" : "Event"} on ${dateStr}. ${(event.description || "").slice(0, 150)}`,
@@ -169,7 +186,7 @@ export async function POST(req: Request) {
       // Update ai_enriched_at for this student
       await supabase.from("student_profiles")
         .update({ ai_enriched_at: now.toISOString() })
-        .eq("id", student.id)
+        .eq("profile_id", student.profile_id)
     }
 
     return NextResponse.json({

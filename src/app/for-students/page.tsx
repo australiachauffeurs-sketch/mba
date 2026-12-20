@@ -440,11 +440,12 @@ export default function ForStudentsPage() {
         </div>
       </section>
 
-      {/* Testimonial-style quotes (placeholder) */}
+      {/* Illustrative scenarios, not real testimonials */}
       <section className="py-20 bg-slate-50">
         <div className="max-w-5xl mx-auto px-6">
           <div className="text-center mb-12">
             <h2 className="text-2xl font-bold text-slate-900">What changes for students</h2>
+            <p className="text-sm text-slate-500 mt-2">Example scenarios showing how the platform works.</p>
           </div>
           <div className="grid md:grid-cols-3 gap-6">
             {[
@@ -466,8 +467,8 @@ export default function ForStudentsPage() {
             ].map((t, i) => (
               <div key={i} className="bg-white border border-slate-200 rounded-2xl p-6">
                 <span className="text-3xl block mb-4">{t.icon}</span>
-                <p className="text-slate-700 text-sm leading-relaxed italic mb-4">"{t.quote}"</p>
-                <p className="text-xs text-slate-400 font-medium">— {t.role}</p>
+                <p className="text-slate-700 text-sm leading-relaxed mb-4">{t.quote}</p>
+                <p className="text-xs text-slate-400 font-medium">Example: {t.role}</p>
               </div>
             ))}
           </div>

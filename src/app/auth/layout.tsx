@@ -28,11 +28,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </div>
 
           <div className="space-y-4">
+            {/* Facts about the product, not usage numbers (no invented member counts). */}
             {[
-              { stat: "2,000+", label: "Verified members across 5 roles" },
-              { stat: "6,200+", label: "AI-facilitated connections" },
-              { stat: "94%", label: "Match acceptance rate" },
-              { stat: "511", label: "Outcomes: jobs, research, funding" },
+              { stat: "5", label: "Member roles: students, alumni, faculty, investors, organisations" },
+              { stat: "7", label: "AI agents working on matches and introductions" },
+              { stat: "Daily", label: "Career GPS updates tailored to each student's goal" },
+              { stat: "1-click", label: "Warm introduction drafts to the right people" },
             ].map((s) => (
               <div key={s.label} className="flex items-center gap-4">
                 <p className="text-2xl font-bold text-indigo-300 w-20 flex-shrink-0">{s.stat}</p>
@@ -42,21 +43,15 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </div>
 
           <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-5 border border-white/20">
-            <p className="text-white text-sm italic leading-relaxed">
-              "UniConnect AI introduced me to three investors in my exact thesis area within a week of joining. That network took my co-founder two years to build manually."
+            <p className="text-indigo-300 text-xs font-medium uppercase tracking-wide mb-2">How it works</p>
+            <p className="text-white text-sm leading-relaxed">
+              Set your goal once. UniConnect AI finds the alumni, faculty and investors most relevant to it, and drafts the introductions for you.
             </p>
-            <div className="flex items-center gap-3 mt-4">
-              <div className="w-8 h-8 rounded-full bg-indigo-400 flex items-center justify-center text-white text-xs font-bold">PS</div>
-              <div>
-                <p className="text-white text-sm font-medium">Priya Sharma</p>
-                <p className="text-indigo-300 text-xs">MBA '26 · Founder, PayFlow Africa</p>
-              </div>
-            </div>
           </div>
         </div>
 
         <p className="text-indigo-400 text-xs relative z-10">
-          © 2026 UniConnect AI · Trusted by 50+ institutions worldwide
+          © 2026 UniConnect AI
         </p>
       </div>
 

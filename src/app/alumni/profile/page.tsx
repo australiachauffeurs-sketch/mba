@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { createBrowserClient } from "@supabase/ssr";
+import { loadMyProfile } from "@/lib/my-profile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Topbar } from "@/components/layout/topbar";
@@ -759,7 +760,7 @@ export default function AlumniProfilePage() {
     setUserId(user.id);
 
     const [profilesRes, alumniRes] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).single(),
+      loadMyProfile(supabase, user.id),
       supabase
         .from("alumni_profiles")
         .select("*")
@@ -849,17 +850,15 @@ export default function AlumniProfilePage() {
       .filter(Boolean);
 
     const [profileUpsert, alumniUpsert] = await Promise.all([
-      supabase.from("profiles").upsert(
+      supabase.from("profiles").update(
         {
-          id: userId,
           full_name: form.full_name.trim(),
           phone: form.phone.trim(),
           nationality: form.nationality.trim(),
           linkedin_url: form.linkedin_url.trim(),
           bio: form.bio.trim(),
         },
-        { onConflict: "id" }
-      ),
+      ).eq("id", userId),
       supabase.from("alumni_profiles").upsert(
         {
           profile_id: userId,

@@ -17,7 +17,7 @@ interface Application {
   created_at: string;
   cover_letter: string;
   opportunities: { id: string; title: string; type: string } | null;
-  profiles: { full_name: string; email: string } | null;
+  profiles: { full_name: string } | null;
   student_profiles: { headline: string; program: string } | null;
 }
 
@@ -42,12 +42,19 @@ export default function OrganisationApplicationsPage() {
     const [appsRes, oppsRes] = await Promise.all([
       supabase
         .from("opportunity_applications")
-        .select("id, status, created_at, cover_letter, opportunities(id, title, type), profiles(full_name, email), student_profiles(headline, program)")
+        // Applicant name and student details come through applicant_id; email addresses are private.
+        .select("id, status, created_at, cover_letter, opportunities(id, title, type), applicant:applicant_id(full_name, student_profiles(headline, program))")
         .eq("organisation_id", uid)
         .order("created_at", { ascending: false }),
       supabase.from("opportunities").select("id, title").eq("posted_by", uid).eq("open", true),
     ]);
-    setApps((appsRes.data as any) || []);
+    if (appsRes.error) console.error("organisation applications:", appsRes.error.message);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    setApps(((appsRes.data as any[]) || []).map((a) => ({
+      ...a,
+      profiles: a.applicant ? { full_name: a.applicant.full_name } : null,
+      student_profiles: a.applicant?.student_profiles ?? null,
+    })));
     setOpportunities(oppsRes.data || []);
   }, []);
 
@@ -141,7 +148,6 @@ export default function OrganisationApplicationsPage() {
                             {app.status}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-400 mt-0.5">{profile?.email}</p>
                         {studentP?.program && <p className="text-xs text-slate-500 mt-0.5">{studentP.program}{studentP.headline ? ` · ${studentP.headline}` : ""}</p>}
                         <div className="flex items-center gap-2 mt-2">
                           <Briefcase className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />

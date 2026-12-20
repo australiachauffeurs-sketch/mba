@@ -1,20 +1,31 @@
 "use client"
 import { useState, useEffect } from "react"
-import { createBrowserClient } from "@supabase/ssr"
 import { Topbar } from "@/components/layout/topbar"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Settings, Brain, Bell, Shield, Mail, Save, CheckCircle, Loader2 } from "lucide-react"
+import { Settings, Brain, Bell, Shield, Mail, Save, CheckCircle, Loader2, AlertCircle } from "lucide-react"
+import { loadSettings, saveSettings } from "../actions"
 
-const supabase = createBrowserClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-)
+// Defined outside the page so it isn't re-created (and remounted) on every render.
+function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onChange(!value)}
+      className={`w-11 h-6 rounded-full transition-colors relative flex-shrink-0 ${value ? "bg-indigo-600" : "bg-slate-200"}`}
+    >
+      <div
+        className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform shadow-sm ${value ? "translate-x-6" : "translate-x-1"}`}
+      />
+    </button>
+  )
+}
 
 export default function AdminSettingsPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [saveError, setSaveError] = useState("")
 
   // AI Matching
   const [minMatchThreshold, setMinMatchThreshold] = useState(70)
@@ -30,12 +41,8 @@ export default function AdminSettingsPage() {
   const [replyTo, setReplyTo] = useState("support@uniconnect.edu")
 
   useEffect(() => {
-    async function loadSettings() {
-      const { data } = await supabase
-        .from("platform_settings")
-        .select("*")
-        .eq("id", "global")
-        .single()
+    async function load() {
+      const data = await loadSettings()
 
       if (data) {
         if (data.min_match_threshold != null) setMinMatchThreshold(data.min_match_threshold)
@@ -48,13 +55,13 @@ export default function AdminSettingsPage() {
       }
       setLoading(false)
     }
-    loadSettings()
+    load()
   }, [])
 
   async function handleSave() {
     setSaving(true)
-    await supabase.from("platform_settings").upsert({
-      id: "global",
+    setSaveError("")
+    const result = await saveSettings({
       min_match_threshold: minMatchThreshold,
       max_intros_per_week: maxIntrosPerWeek,
       email_notifications: emailNotifications,
@@ -62,25 +69,11 @@ export default function AdminSettingsPage() {
       require_admin_approval: requireAdminApproval,
       from_name: fromName,
       reply_to: replyTo,
-      updated_at: new Date().toISOString(),
-    })
+    }).catch((e: unknown) => ({ ok: false, error: e instanceof Error ? e.message : "Unknown error" }))
     setSaving(false)
+    if (!result.ok) { setSaveError(result.error ?? "Unknown error"); return }
     setSaved(true)
     setTimeout(() => setSaved(false), 3000)
-  }
-
-  function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
-    return (
-      <button
-        type="button"
-        onClick={() => onChange(!value)}
-        className={`w-11 h-6 rounded-full transition-colors relative flex-shrink-0 ${value ? "bg-indigo-600" : "bg-slate-200"}`}
-      >
-        <div
-          className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform shadow-sm ${value ? "translate-x-6" : "translate-x-1"}`}
-        />
-      </button>
-    )
   }
 
   if (loading) {
@@ -102,6 +95,12 @@ export default function AdminSettingsPage() {
           <div className="flex items-center gap-2 bg-green-50 border border-green-200 text-green-700 rounded-xl px-4 py-3 text-sm font-medium">
             <CheckCircle className="w-4 h-4" />
             Settings saved!
+          </div>
+        )}
+        {saveError && (
+          <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm font-medium">
+            <AlertCircle className="w-4 h-4" />
+            Could not save settings: {saveError}
           </div>
         )}
 

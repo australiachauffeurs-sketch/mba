@@ -16,30 +16,8 @@ export async function GET() {
   return NextResponse.json(data || []);
 }
 
-export async function POST(req: Request) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  const body = await req.json();
-  const { user_id, type, title, body: notifBody, link } = body;
-
-  if (!user_id || !title) {
-    return NextResponse.json({ error: "user_id and title are required" }, { status: 400 });
-  }
-
-  const { data, error } = await supabase.from("notifications").insert({
-    user_id,
-    type: type ?? "info",
-    title,
-    body: notifBody ?? "",
-    link: link ?? null,
-    read: false,
-  }).select().single();
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json(data, { status: 201 });
-}
+// Notifications are created by database triggers (and the service role), not by users:
+// row-level security has no insert policy, so there is no POST endpoint.
 
 export async function PATCH() {
   const supabase = await createClient();

@@ -7,7 +7,7 @@ import { createBrowserClient } from "@supabase/ssr";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
-import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/lib/demo-accounts";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD, DEMO_LOGIN_ENABLED } from "@/lib/demo-accounts";
 import { ensureProfile } from "@/lib/profile-setup";
 
 function LoginForm() {
@@ -136,6 +136,7 @@ function LoginForm() {
         </p>
       </div>
 
+      {DEMO_LOGIN_ENABLED && (
       <div className="mt-6">
         <p className="text-xs text-center text-slate-400 mb-3">Quick demo access</p>
         <div className="grid grid-cols-2 gap-2">
@@ -152,6 +153,7 @@ function LoginForm() {
           ))}
         </div>
       </div>
+      )}
     </div>
   );
 }

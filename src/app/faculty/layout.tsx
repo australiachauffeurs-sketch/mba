@@ -10,7 +10,7 @@ export default async function FacultyLayout({ children }: { children: React.Reac
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, role, email")
+    .select("full_name, role")
     .eq("id", user.id)
     .single();
 
@@ -21,7 +21,7 @@ export default async function FacultyLayout({ children }: { children: React.Reac
       <Sidebar
         role="faculty"
         userName={profile?.full_name || user.email?.split("@")[0] || "Faculty"}
-        userEmail={profile?.email || user.email}
+        userEmail={user.email}
       />
       <div className="flex-1 flex flex-col min-w-0">{children}</div>
     </div>

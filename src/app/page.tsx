@@ -8,11 +8,12 @@ import {
 
 /* ─── Data ─────────────────────────────────────────── */
 
+// Facts about the product, not usage numbers (no invented member counts).
 const stats = [
-  { label: "Active Members",   value: "2,847" },
-  { label: "Connections Made", value: "1,847" },
-  { label: "Mentor Sessions",  value: "342"   },
-  { label: "Startups Funded",  value: "14"    },
+  { label: "Member Roles",       value: "5"     },
+  { label: "AI Agents",          value: "7"     },
+  { label: "Core Features",      value: "12+"   },
+  { label: "Career GPS Updates", value: "Daily" },
 ];
 
 const roles = [

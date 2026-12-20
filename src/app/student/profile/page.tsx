@@ -6,6 +6,7 @@ import { Topbar } from "@/components/layout/topbar";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2, Plus, Trash2, ExternalLink, CheckCircle, AlertCircle } from "lucide-react";
+import { loadMyProfile } from "@/lib/my-profile";
 
 const supabase = createBrowserClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -248,7 +249,7 @@ export default function StudentProfilePage() {
       setEmail(user.email ?? "");
 
       const [profileRes, spRes] = await Promise.all([
-        supabase.from("profiles").select("*").eq("id", user.id).single(),
+        loadMyProfile(supabase, user.id),
         supabase.from("student_profiles").select("*").eq("profile_id", user.id).single(),
       ]);
 
@@ -330,17 +331,15 @@ export default function StudentProfilePage() {
       const achievementsArr = achievements.split("\n").map(s => s.trim()).filter(Boolean);
 
       const [r1, r2] = await Promise.all([
-        supabase.from("profiles").upsert({
-          id: userId,
+        supabase.from("profiles").update({
           full_name: fullName,
-          email,
           bio,
           phone,
           date_of_birth: dateOfBirth || null,
           gender,
           nationality,
           linkedin_url: linkedinUrl,
-        }),
+        }).eq("id", userId),
         supabase.from("student_profiles").upsert({
           profile_id: userId,
           headline,

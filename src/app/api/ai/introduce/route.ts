@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import OpenAI from "openai"
+import { checkAiQuota } from "@/lib/ai-quota"
 
 type ProfileRow = {
   full_name: string | null
@@ -9,7 +10,7 @@ type ProfileRow = {
   alumni_profiles: { company?: string | null; job_title?: string | null; expertise_areas?: string[] | null } | null
   student_profiles: { program?: string | null; career_goal?: string | null; skills?: string[] | null } | null
   faculty_profiles: { department?: string | null; research_areas?: string[] | null } | null
-  investor_profiles: { firm_name?: string | null; sectors?: string[] | null } | null
+  investor_profiles: { firm?: string | null; industries?: string[] | null } | null
 }
 
 function buildProfile(p: ProfileRow | null): string {
@@ -34,9 +35,9 @@ function buildProfile(p: ProfileRow | null): string {
     }
   }
   if (p.investor_profiles) {
-    parts.push(`investor at ${p.investor_profiles.firm_name || "firm"}`)
-    if (p.investor_profiles.sectors?.length) {
-      parts.push(`focuses on: ${p.investor_profiles.sectors.join(", ")}`)
+    parts.push(`investor at ${p.investor_profiles.firm || "firm"}`)
+    if (p.investor_profiles.industries?.length) {
+      parts.push(`focuses on: ${p.investor_profiles.industries.join(", ")}`)
     }
   }
   return parts.join(" ")
@@ -47,9 +48,11 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
-  const { person_a_id, person_b_id, context } = await req.json()
+  const body = await req.json().catch(() => ({}))
+  const { person_a_id, person_b_id } = body
+  const context = typeof body.context === "string" ? body.context.slice(0, 1000) : ""
 
-  const profileSelect = "full_name, role, bio, alumni_profiles(company, job_title, expertise_areas), student_profiles(program, career_goal, skills), faculty_profiles(department, research_areas), investor_profiles(firm_name, sectors)"
+  const profileSelect = "full_name, role, bio, alumni_profiles(company, job_title, expertise_areas), student_profiles(program, career_goal, skills), faculty_profiles(department, research_areas), investor_profiles(firm, industries)"
 
   const [aRes, bRes, myRes] = await Promise.all([
     supabase.from("profiles").select(profileSelect).eq("id", person_a_id).single(),
@@ -69,6 +72,11 @@ export async function POST(req: Request) {
       draft: `Hi ${personA?.full_name?.split(" ")[0] || "there"},\n\nI wanted to introduce you to ${personB?.full_name}, who I think you should connect with through UniConnect.\n\n${context ? `Context: ${context}\n\n` : ""}I think you'd both find value in connecting. Would you be open to a 20-minute call?\n\nBest,\n${introducer?.full_name || "A mutual connection"}`,
       isAIGenerated: false,
     })
+  }
+
+  // Each call costs OpenAI credits, so cap how often one user can ask.
+  if (!(await checkAiQuota(user.id, "introduce"))) {
+    return NextResponse.json({ error: "Daily limit reached. Please try again tomorrow." }, { status: 429 })
   }
 
   const openai = new OpenAI({ apiKey })

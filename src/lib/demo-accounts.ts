@@ -8,3 +8,8 @@ export const DEMO_ACCOUNTS = [
   { role: "Faculty", email: "d.kumar@university.edu" },
   { role: "Investor", email: "r.tanaka@asiacapital.vc" },
 ] as const;
+
+// The demo password is public, so anyone can sign in as these accounts.
+// The buttons only show when NEXT_PUBLIC_ENABLE_DEMO_LOGIN is "true"
+// (set it in Vercel for a demo site; leave it unset for a real launch).
+export const DEMO_LOGIN_ENABLED = process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN === "true";

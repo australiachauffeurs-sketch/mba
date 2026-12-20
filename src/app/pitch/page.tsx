@@ -16,11 +16,12 @@ const problems = [
   { stat: "$0",   label: "measurable return on the average alumni database — maintained at cost, but never monetised" },
 ];
 
+// What the product does today (unmeasured outcome multipliers removed until there is real data).
 const outcomes = [
-  { value: "5×",   label: "more alumni engagement",       color: "indigo" },
-  { value: "3×",   label: "faster student job placement", color: "violet" },
-  { value: "10×",  label: "more mentor connections",      color: "purple" },
-  { value: "100%", label: "automated — zero admin load",  color: "green"  },
+  { value: "5",     label: "stakeholder roles on one platform", color: "indigo" },
+  { value: "7",     label: "AI agents matching and introducing", color: "violet" },
+  { value: "Daily", label: "Career GPS updates per student",     color: "purple" },
+  { value: "Self-serve", label: "onboarding for every role",     color: "green"  },
 ];
 
 const features = [

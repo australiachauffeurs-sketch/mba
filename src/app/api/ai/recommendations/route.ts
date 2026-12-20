@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import OpenAI from "openai";
+import { checkAiQuota } from "@/lib/ai-quota";
 
 export interface RecommendationItem {
   title: string;
@@ -168,6 +169,14 @@ export async function GET() {
       `Work Experience: ${sp?.work_experience || "Not specified"}`,
       `Bio: ${profile?.bio || "Not specified"}`,
     ].join("\n");
+
+    // Each generation costs OpenAI credits, so cap how often one user can trigger it.
+
+    if (!(await checkAiQuota(user.id, "recommendations"))) {
+
+      return NextResponse.json({ error: "Daily AI limit reached. Please try again tomorrow." }, { status: 429 });
+
+    }
 
     const openai = new OpenAI({ apiKey });
 

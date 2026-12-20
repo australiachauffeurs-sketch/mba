@@ -1,10 +1,10 @@
-﻿import { createClient } from "@/lib/supabase/server"
+﻿import { createAdminDataClient } from "@/lib/supabase/admin";
 import { Topbar } from "@/components/layout/topbar"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Users, BarChart3, Briefcase, Rocket, TrendingUp } from "lucide-react"
 
 export default async function AdminAnalyticsPage() {
-  const supabase = await createClient()
+  const supabase = await createAdminDataClient()
 
   const [
     { count: totalUsers },

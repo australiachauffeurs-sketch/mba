@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
-import { sendEmail, connectionAcceptedEmail } from "@/lib/email"
+import { sendEmail, connectionAcceptedEmail, platformUrl } from "@/lib/email"
+import { createServiceClient } from "@/lib/supabase/admin"
 
-const PLATFORM_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://uniconnect.ai"
+const PLATFORM_URL = platformUrl()
 
 export async function PATCH(
   req: Request,
@@ -41,7 +42,8 @@ export async function PATCH(
   if (status === "accepted" && existing?.requester_id) {
     const [acceptorRes, requesterRes] = await Promise.all([
       supabase.from("profiles").select("full_name").eq("id", user.id).single(),
-      supabase.from("profiles").select("email").eq("id", existing.requester_id).single(),
+      // Email addresses are private, so look them up with the service client.
+    createServiceClient().from("profiles").select("email").eq("id", existing.requester_id).single(),
     ])
     const acceptorName = acceptorRes.data?.full_name ?? "Someone"
     const requesterEmail = requesterRes.data?.email

@@ -3,8 +3,10 @@ import { createClient } from "@/lib/supabase/server"
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
-  const q = searchParams.get("q")?.trim()
-  if (!q || q.length < 2) return NextResponse.json({ people: [], opportunities: [], startups: [] })
+  // Characters that have meaning in PostgREST filter strings (",", "(", ")", "*", "%", "\")
+  // are removed so the search text can't change the filter itself.
+  const q = (searchParams.get("q") ?? "").replace(/[,()*%\\:"]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80)
+  if (q.length < 2) return NextResponse.json({ people: [], opportunities: [], startups: [] })
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -12,7 +14,7 @@ export async function GET(request: Request) {
 
   const [peopleRes, oppsRes, startupsRes] = await Promise.all([
     supabase.from("profiles")
-      .select("id, full_name, role, alumni_profiles(company, job_title), faculty_profiles(department, designation), student_profiles(program, specialization), investor_profiles(firm_name, investor_type)")
+      .select("id, full_name, role, alumni_profiles(company, job_title), faculty_profiles(department, designation), student_profiles(program, specialization), investor_profiles(firm, aum_range)")
       .ilike("full_name", `%${q}%`)
       .neq("id", user.id)
       .limit(8),
@@ -26,6 +28,10 @@ export async function GET(request: Request) {
       .or(`name.ilike.%${q}%,tagline.ilike.%${q}%,sector.ilike.%${q}%`)
       .limit(5),
   ])
+
+  for (const [name, res] of [["people", peopleRes], ["opportunities", oppsRes], ["startups", startupsRes]] as const) {
+    if (res.error) console.error(`search: ${name} query failed`, res.error.message)
+  }
 
   return NextResponse.json({
     people: peopleRes.data || [],

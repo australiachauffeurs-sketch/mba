@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { createBrowserClient } from "@supabase/ssr";
+import { loadMyProfile } from "@/lib/my-profile";
 import { Topbar } from "@/components/layout/topbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -90,7 +91,7 @@ export default function OrganisationProfilePage() {
       setUserId(user.id);
 
       const [profileRes, orgRes] = await Promise.all([
-        supabase.from("profiles").select("full_name, email, bio, phone").eq("id", user.id).single(),
+        loadMyProfile(supabase, user.id),
         supabase.from("organisation_profiles").select("*").eq("profile_id", user.id).single(),
       ]);
 

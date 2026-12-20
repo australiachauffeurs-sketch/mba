@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
-import { sendEmail, connectionRequestEmail } from "@/lib/email"
+import { sendEmail, connectionRequestEmail, platformUrl } from "@/lib/email"
+import { createServiceClient } from "@/lib/supabase/admin"
 
-const PLATFORM_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://uniconnect.ai"
+const PLATFORM_URL = platformUrl()
 
 export async function GET() {
   const supabase = await createClient()
@@ -34,7 +35,8 @@ export async function POST(req: Request) {
   // Send email notification (non-blocking)
   const [senderRes, recipientRes] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", user.id).single(),
-    supabase.from("profiles").select("email").eq("id", recipient_id).single(),
+    // Email addresses are private, so look them up with the service client.
+    createServiceClient().from("profiles").select("email").eq("id", recipient_id).single(),
   ])
   const senderName = senderRes.data?.full_name ?? "Someone"
   const recipientEmail = recipientRes.data?.email

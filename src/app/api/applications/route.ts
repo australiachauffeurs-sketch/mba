@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const APPLICATION_STATUSES = ["applied", "reviewed", "shortlisted", "rejected", "offered"]
+
 export async function GET(req: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -10,7 +13,8 @@ export async function GET(req: Request) {
   const opportunityId = searchParams.get("opportunity_id")
 
   if (opportunityId) {
-    // Alumni/poster viewing applicants for their opportunity
+    if (!UUID.test(opportunityId)) return NextResponse.json({ error: "Invalid opportunity_id" }, { status: 400 })
+    // Poster viewing applicants for their opportunity (row-level security limits this to the poster)
     const { data, error } = await supabase
       .from("applications")
       .select(`
@@ -44,13 +48,37 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
-  const body = await req.json()
+  const body = await req.json().catch(() => ({}))
+  const opportunityId = body.opportunity_id
+  const coverNote = typeof body.cover_note === "string" ? body.cover_note.slice(0, 5000) : null
+  if (typeof opportunityId !== "string" || !UUID.test(opportunityId)) {
+    return NextResponse.json({ error: "opportunity_id is required" }, { status: 400 })
+  }
+
   const { data, error } = await supabase
     .from("applications")
-    .insert({ ...body, applicant_id: user.id, status: "applied" })
+    .insert({ opportunity_id: opportunityId, cover_note: coverNote, applicant_id: user.id, status: "applied" })
     .select()
     .single()
   if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+
+  // Organisations review applications in opportunity_applications; copy it there
+  // when the opportunity was posted by an organisation.
+  const { data: opp } = await supabase
+    .from("opportunities")
+    .select("posted_by, poster:posted_by(role)")
+    .eq("id", opportunityId)
+    .maybeSingle()
+  const poster = (Array.isArray(opp?.poster) ? opp?.poster[0] : opp?.poster) as { role?: string } | null
+  if (poster?.role === "organisation") {
+    const { error: orgError } = await supabase
+      .from("opportunity_applications")
+      .insert({ opportunity_id: opportunityId, applicant_id: user.id, cover_letter: coverNote })
+    if (orgError && orgError.code !== "23505") {
+      console.error("applications: copy to opportunity_applications failed", orgError)
+    }
+  }
+
   return NextResponse.json(data)
 }
 
@@ -59,7 +87,11 @@ export async function PATCH(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
-  const { id, status } = await req.json()
+  const { id, status } = await req.json().catch(() => ({}))
+  if (typeof id !== "string" || !UUID.test(id) || !APPLICATION_STATUSES.includes(status)) {
+    return NextResponse.json({ error: "Valid id and status are required" }, { status: 400 })
+  }
+  // Row-level security only lets the opportunity's poster update its applications.
   const { data, error } = await supabase
     .from("applications")
     .update({ status })

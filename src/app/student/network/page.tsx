@@ -31,9 +31,8 @@ type FacultyProfile = {
 }
 
 type InvestorProfile = {
-  firm_name?: string
-  investor_type?: string
-  sectors?: string[]
+  firm?: string
+  industries?: string[]
   stage_focus?: string[]
 }
 
@@ -96,7 +95,7 @@ export default function NetworkPage() {
         supabase
           .from("profiles")
           .select(
-            "id, full_name, role, investor_profiles(firm_name, investor_type, sectors, stage_focus)"
+            "id, full_name, role, investor_profiles(firm, industries, stage_focus)"
           )
           .eq("role", "investor"),
         fetch("/api/connections"),
@@ -155,7 +154,7 @@ export default function NetworkPage() {
     }
     if (person.investor_profiles) {
       const i = person.investor_profiles
-      return [i.investor_type, i.firm_name].filter(Boolean).join(" @ ") || "Investor"
+      return i.firm ? `Investor @ ${i.firm}` : "Investor"
     }
     return person.role
   }
@@ -163,7 +162,7 @@ export default function NetworkPage() {
   function getTags(person: Profile): string[] {
     if (person.alumni_profiles?.expertise_areas?.length) return person.alumni_profiles.expertise_areas
     if (person.faculty_profiles?.research_areas?.length) return person.faculty_profiles.research_areas
-    if (person.investor_profiles?.sectors?.length) return person.investor_profiles.sectors
+    if (person.investor_profiles?.industries?.length) return person.investor_profiles.industries
     return []
   }
 

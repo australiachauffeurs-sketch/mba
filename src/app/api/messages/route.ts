@@ -10,6 +10,10 @@ export async function GET(request: Request) {
 
   // ── Thread view ──────────────────────────────────────────────────────────
   if (otherUserId) {
+    // The id goes into a filter string, so only accept a real UUID.
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(otherUserId)) {
+      return NextResponse.json({ error: "Invalid user id" }, { status: 400 })
+    }
     const { data } = await supabase
       .from("messages")
       .select("id, sender_id, recipient_id, content, read, created_at")
@@ -75,8 +79,8 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
-  const { recipient_id, content } = await req.json()
-  if (!recipient_id || !content?.trim()) {
+  const { recipient_id, content } = await req.json().catch(() => ({}))
+  if (!recipient_id || typeof content !== "string" || !content.trim() || content.length > 5000) {
     return NextResponse.json({ error: "recipient_id and content are required" }, { status: 400 })
   }
 

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { createBrowserClient } from "@supabase/ssr"
+import { loadReportData } from "../actions"
 import { Topbar } from "@/components/layout/topbar"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -34,11 +34,6 @@ type AppRow = { id: string; status: string; created_at: string; applicant: { ful
 type SessionRow = { id: string; status: string; topic: string | null; created_at: string; mentor: { full_name: string; alumni_profiles: { company?: string } | null } | null; mentee: { full_name: string; student_profiles: { program?: string } | null } | null }
 
 export default function AdminReportsPage() {
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
-
   const [profiles, setProfiles] = useState<ProfileRow[]>([])
   const [connections, setConnections] = useState<ConnRow[]>([])
   const [applications, setApplications] = useState<AppRow[]>([])
@@ -48,20 +43,14 @@ export default function AdminReportsPage() {
 
   useEffect(() => {
     async function load() {
-      const [pRes, cRes, aRes, sRes] = await Promise.all([
-        supabase.from("profiles").select("id, full_name, role, created_at").order("created_at", { ascending: false }),
-        supabase.from("connections").select("id, status, created_at, requester:requester_id(full_name, role), recipient:recipient_id(full_name, role)").order("created_at", { ascending: false }),
-        supabase.from("applications").select("id, status, created_at, applicant:applicant_id(full_name, student_profiles(program)), opportunity:opportunity_id(title, company, type)").order("created_at", { ascending: false }),
-        supabase.from("mentor_sessions").select("id, status, topic, created_at, mentor:mentor_id(full_name, alumni_profiles(company)), mentee:mentee_id(full_name, student_profiles(program))").order("created_at", { ascending: false }),
-      ])
-      setProfiles((pRes.data ?? []) as unknown as ProfileRow[])
-      setConnections((cRes.data ?? []) as unknown as ConnRow[])
-      setApplications((aRes.data ?? []) as unknown as AppRow[])
-      setSessions((sRes.data ?? []) as unknown as SessionRow[])
+      const data = await loadReportData()
+      setProfiles(data.profiles as unknown as ProfileRow[])
+      setConnections(data.connections as unknown as ConnRow[])
+      setApplications(data.applications as unknown as AppRow[])
+      setSessions(data.sessions as unknown as SessionRow[])
       setLoading(false)
     }
     load()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   function markExported(key: string) {

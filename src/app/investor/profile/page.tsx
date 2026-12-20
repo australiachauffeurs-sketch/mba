@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { createBrowserClient } from "@supabase/ssr";
+import { loadMyProfile } from "@/lib/my-profile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Topbar } from "@/components/layout/topbar";
@@ -409,7 +410,7 @@ export default function InvestorProfilePage() {
     setUserId(user.id);
 
     const [{ data: profile }, { data: inv }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).single(),
+      loadMyProfile(supabase, user.id),
       supabase
         .from("investor_profiles")
         .select("*")
@@ -458,14 +459,13 @@ export default function InvestorProfilePage() {
     const portfolioCount = form.portfolio_companies.length;
 
     const [profileResult, investorResult] = await Promise.all([
-      supabase.from("profiles").upsert({
-        id: userId,
+      supabase.from("profiles").update({
         full_name: form.full_name,
         phone: form.phone,
         nationality: form.nationality,
         bio: form.bio,
         linkedin_url: form.linkedin_url,
-      }),
+      }).eq("id", userId),
       supabase.from("investor_profiles").upsert({
         profile_id: userId,
         firm: form.firm,

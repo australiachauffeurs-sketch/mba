@@ -10,7 +10,7 @@ interface PersonResult {
   alumni_profiles?: { company?: string; job_title?: string } | null;
   faculty_profiles?: { department?: string } | null;
   student_profiles?: { program?: string } | null;
-  investor_profiles?: { firm_name?: string } | null;
+  investor_profiles?: { firm?: string } | null;
 }
 
 interface OppResult { id: string; title: string; company?: string; type: string; }
@@ -67,7 +67,7 @@ export function Topbar({ title, subtitle }: TopbarProps) {
     if (p.alumni_profiles) return [p.alumni_profiles.job_title, p.alumni_profiles.company].filter(Boolean).join(" @ ") || "Alumni";
     if (p.faculty_profiles) return p.faculty_profiles.department || "Faculty";
     if (p.student_profiles) return p.student_profiles.program || "Student";
-    if (p.investor_profiles) return p.investor_profiles.firm_name || "Investor";
+    if (p.investor_profiles) return p.investor_profiles.firm || "Investor";
     return p.role;
   }
 

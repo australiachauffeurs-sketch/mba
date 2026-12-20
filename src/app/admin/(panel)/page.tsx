@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createAdminDataClient } from "@/lib/supabase/admin";
 import {
   Users, Network, Briefcase, Calendar, MessageSquare,
   GraduationCap, Trophy, FlaskConical, TrendingUp, Building2,
@@ -8,7 +8,7 @@ import {
 import Link from "next/link";
 
 async function getAdminStats() {
-  const supabase = await createClient();
+  const supabase = await createAdminDataClient();
 
   const now = new Date();
   const todayStart = new Date(now); todayStart.setHours(0, 0, 0, 0);
@@ -49,8 +49,8 @@ async function getAdminStats() {
     supabase.from("connections").select("*", { count: "exact", head: true }).gte("created_at", weekStart.toISOString()),
     supabase.from("opportunities").select("*", { count: "exact", head: true }),
     supabase.from("opportunities").select("*", { count: "exact", head: true }).eq("open", true),
-    supabase.from("opportunity_applications").select("*", { count: "exact", head: true }),
-    supabase.from("opportunity_applications").select("*", { count: "exact", head: true }).eq("status", "pending"),
+    supabase.from("applications").select("*", { count: "exact", head: true }),
+    supabase.from("applications").select("*", { count: "exact", head: true }).eq("status", "applied"),
     supabase.from("events").select("*", { count: "exact", head: true }),
     supabase.from("events").select("*", { count: "exact", head: true }).gte("event_date", now.toISOString()),
     supabase.from("messages").select("*", { count: "exact", head: true }),
@@ -59,7 +59,7 @@ async function getAdminStats() {
     supabase.from("startups").select("*", { count: "exact", head: true }),
     supabase.from("career_gps_updates").select("*", { count: "exact", head: true }),
     supabase.from("profiles").select("id, full_name, role, email, created_at").order("created_at", { ascending: false }).limit(8),
-    supabase.from("opportunity_applications")
+    supabase.from("applications")
       .select("id, status, created_at, applicant:applicant_id(full_name), opportunity:opportunity_id(title)")
       .order("created_at", { ascending: false }).limit(6),
     supabase.from("connections")

@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createAdminDataClient } from "@/lib/supabase/admin";
 import { Users, GraduationCap, Trophy, FlaskConical, TrendingUp, Building2 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,7 @@ function timeAgo(iso: string): string {
 }
 
 export default async function AdminUsersPage() {
-  const supabase = await createClient();
+  const supabase = await createAdminDataClient();
 
   const { data: users } = await supabase
     .from("profiles")

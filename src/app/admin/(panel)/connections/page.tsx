@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server"
+import { createAdminDataClient } from "@/lib/supabase/admin";
 import { Topbar } from "@/components/layout/topbar"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Link2, TrendingUp, Clock, CheckCircle } from "lucide-react"
@@ -26,7 +26,7 @@ const statusBadge: Record<string, string> = {
 }
 
 export default async function AdminConnectionsPage() {
-  const supabase = await createClient()
+  const supabase = await createAdminDataClient()
 
   const [
     { count: total },

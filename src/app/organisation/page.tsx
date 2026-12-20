@@ -38,7 +38,8 @@ export default async function OrganisationDashboard() {
 
   const recentApps = await supabase
     .from("opportunity_applications")
-    .select("id, created_at, opportunities(title), profiles(full_name)")
+    // Two foreign keys point at profiles here, so name the one to follow.
+    .select("id, created_at, opportunities(title), profiles:applicant_id(full_name)")
     .eq("organisation_id", user!.id)
     .order("created_at", { ascending: false })
     .limit(5);
