@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { NOINDEX } from "@/lib/site";
+
+// Sign-in and sign-up screens shouldn't appear in search results.
+export const metadata = NOINDEX;
 import { Sparkles } from "lucide-react";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -59,6 +63,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
         <div className="w-full max-w-md">
           {children}
+          <p className="text-center text-xs text-indigo-300/80 mt-6">
+            By using UniConnect you agree to our{" "}
+            <Link href="/terms" className="underline hover:text-white">Terms of Service</Link> and{" "}
+            <Link href="/privacy" className="underline hover:text-white">Privacy Policy</Link>.
+          </p>
         </div>
       </div>
     </div>

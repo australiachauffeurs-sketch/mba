@@ -1,9 +1,33 @@
 import Link from "next/link";
+import type { Metadata } from "next";
+import { SiteNav, SiteFooter } from "@/components/marketing/site-chrome";
+import { JsonLd } from "@/components/marketing/sections";
+import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+function homeJsonLd() {
+  const url = siteUrl();
+  return [
+    { "@context": "https://schema.org", "@type": "Organization", name: SITE_NAME, url, logo: `${url}/logo.svg` },
+    { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url },
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: SITE_NAME,
+      url,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      description: SITE_DESCRIPTION,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    },
+  ];
+}
 import {
   Sparkles, Users, TrendingUp, Brain, ArrowRight, Star,
   MapPin, Briefcase, MessageSquare, Calendar, BookOpen,
   Zap, Shield, Network, ChevronRight, CheckCircle, Building2,
-  GraduationCap, FlaskConical, Rocket, Clock, Menu,
+  GraduationCap, FlaskConical, Rocket, Clock,
 } from "lucide-react";
 
 /* ─── Data ─────────────────────────────────────────── */
@@ -103,31 +127,8 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-white">
 
-      {/* ── Sticky Nav ── */}
-      <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-100">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
-          {/* Logo */}
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 bg-indigo-600 rounded-lg flex items-center justify-center flex-shrink-0">
-              <Sparkles className="w-4 h-4 text-white" />
-            </div>
-            <span className="font-bold text-slate-900 text-sm sm:text-base">UniConnect</span>
-            <span className="hidden sm:inline text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-medium ml-1">AI</span>
-          </div>
-          {/* Desktop nav */}
-          <div className="hidden md:flex items-center gap-1 lg:gap-3">
-            <Link href="/for-students" className="text-sm text-slate-500 hover:text-slate-800 px-3 py-1.5 rounded-lg hover:bg-slate-50 transition">For Students</Link>
-            <Link href="/guide"        className="text-sm text-slate-500 hover:text-slate-800 px-3 py-1.5 rounded-lg hover:bg-slate-50 transition">Platform Guide</Link>
-            <Link href="/auth/login"   className="text-sm text-slate-500 hover:text-slate-800 px-3 py-1.5 rounded-lg hover:bg-slate-50 transition">Sign In</Link>
-            <Link href="/auth/signup"  className="text-sm bg-indigo-600 text-white px-4 py-1.5 rounded-lg hover:bg-indigo-700 transition font-medium">Join Free</Link>
-          </div>
-          {/* Mobile nav */}
-          <div className="flex md:hidden items-center gap-2">
-            <Link href="/auth/login"  className="text-xs text-slate-500 px-2.5 py-1.5">Sign In</Link>
-            <Link href="/auth/signup" className="text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-lg font-medium">Join Free</Link>
-          </div>
-        </div>
-      </nav>
+      <JsonLd data={homeJsonLd()} />
+      <SiteNav />
 
       {/* ── Hero ── */}
       <section className="relative overflow-hidden">
@@ -359,52 +360,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── Footer ── */}
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
-          {/* 1 col mobile, 2 col sm, 4 col md */}
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 mb-8">
-            <div className="col-span-2 sm:col-span-2 md:col-span-1">
-              <div className="flex items-center gap-2 mb-3">
-                <div className="w-7 h-7 bg-indigo-600 rounded-lg flex items-center justify-center">
-                  <Sparkles className="w-4 h-4 text-white" />
-                </div>
-                <span className="font-bold text-slate-900">UniConnect</span>
-              </div>
-              <p className="text-slate-500 text-sm leading-relaxed">AI Operating System for university ecosystems. 5 roles, 7 agents, 12 capabilities.</p>
-            </div>
-            <div>
-              <p className="font-semibold text-slate-800 text-sm mb-3">For Students</p>
-              <ul className="space-y-2 text-sm text-slate-500">
-                <li><Link href="/for-students"        className="hover:text-slate-800 transition">Why UniConnect?</Link></li>
-                <li><Link href="/auth/signup/student"  className="hover:text-slate-800 transition">Create Account</Link></li>
-                <li><Link href="/student"              className="hover:text-slate-800 transition">Student Dashboard</Link></li>
-              </ul>
-            </div>
-            <div>
-              <p className="font-semibold text-slate-800 text-sm mb-3">Other Roles</p>
-              <ul className="space-y-2 text-sm text-slate-500">
-                <li><Link href="/alumni"       className="hover:text-slate-800 transition">Alumni Portal</Link></li>
-                <li><Link href="/faculty"      className="hover:text-slate-800 transition">Faculty Portal</Link></li>
-                <li><Link href="/investor"     className="hover:text-slate-800 transition">Investor Portal</Link></li>
-                <li><Link href="/organisation" className="hover:text-slate-800 transition">Organisation Portal</Link></li>
-              </ul>
-            </div>
-            <div>
-              <p className="font-semibold text-slate-800 text-sm mb-3">Resources</p>
-              <ul className="space-y-2 text-sm text-slate-500">
-                <li><Link href="/guide"        className="hover:text-slate-800 transition">Platform Guide</Link></li>
-                <li><Link href="/auth/login"   className="hover:text-slate-800 transition">Sign In</Link></li>
-                <li><Link href="/auth/signup"  className="hover:text-slate-800 transition">Join Free</Link></li>
-              </ul>
-            </div>
-          </div>
-          <div className="border-t border-slate-100 pt-5 sm:pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 text-center sm:text-left">
-            <span>© 2026 UniConnect AI. Built for MBA Ecosystems.</span>
-            <span>Powered by Next.js · Supabase · OpenAI GPT-4o mini</span>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
 
     </div>
   );

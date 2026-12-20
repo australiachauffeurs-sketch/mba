@@ -1,4 +1,12 @@
 import Link from "next/link";
+import { pageMetadata } from "@/lib/site";
+
+export const metadata = pageMetadata({
+  title: "Platform Guide: How UniConnect AI Works for Every Role",
+  description:
+    "A complete guide to UniConnect AI for students, alumni, faculty, investors and organisations: every feature, AI agent and workflow explained.",
+  path: "/guide",
+});
 import {
   Sparkles, Users, Brain, TrendingUp, BookOpen, Briefcase, Building2,
   Calendar, MapPin, MessageSquare, ArrowRight, CheckCircle, Zap, Star,

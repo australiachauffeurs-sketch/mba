@@ -1,6 +1,15 @@
 import Link from "next/link";
+import { SiteNav, SiteFooter } from "@/components/marketing/site-chrome";
+import { pageMetadata } from "@/lib/site";
+
+export const metadata = pageMetadata({
+  title: "For MBA Students: AI Career Roadmaps, Mentors and Alumni Network",
+  description:
+    "Get a personalised AI career roadmap, alumni mentors who walked your path, warm introductions, internships and events. Free for MBA students.",
+  path: "/for-students",
+});
 import {
-  Sparkles, ArrowRight, CheckCircle, XCircle, AlertTriangle,
+  ArrowRight, CheckCircle, XCircle, AlertTriangle,
   MapPin, Users, Briefcase, Brain, MessageSquare, Calendar,
   TrendingUp, Target, Clock, Star, Zap, Shield, BookOpen,
   Network, Rocket, ChevronRight,
@@ -217,24 +226,7 @@ export default function ForStudentsPage() {
   return (
     <div className="min-h-screen bg-white">
 
-      {/* Nav */}
-      <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-100">
-        <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="w-7 h-7 bg-indigo-600 rounded-lg flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-white" />
-            </div>
-            <span className="font-bold text-slate-900">UniConnect</span>
-          </Link>
-          <div className="flex items-center gap-3">
-            <Link href="/guide" className="text-sm text-slate-500 hover:text-slate-800">Platform Guide</Link>
-            <Link href="/auth/login" className="text-sm text-slate-500 hover:text-slate-800">Sign In</Link>
-            <Link href="/auth/signup/student" className="text-sm bg-indigo-600 text-white px-4 py-1.5 rounded-lg hover:bg-indigo-700 transition font-medium">
-              Join Free
-            </Link>
-          </div>
-        </div>
-      </nav>
+      <SiteNav />
 
       {/* Hero */}
       <section className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white py-24">
@@ -494,24 +486,7 @@ export default function ForStudentsPage() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="max-w-6xl mx-auto px-6 py-8 flex items-center justify-between text-sm text-slate-400 flex-wrap gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 bg-indigo-600 rounded-md flex items-center justify-center">
-              <Sparkles className="w-3 h-3 text-white" />
-            </div>
-            <span className="font-semibold text-slate-700">UniConnect</span>
-            <span>— Built for MBA Students</span>
-          </div>
-          <div className="flex gap-6 flex-wrap">
-            <Link href="/" className="hover:text-slate-700">Home</Link>
-            <Link href="/guide" className="hover:text-slate-700">Platform Guide</Link>
-            <Link href="/auth/signup/student" className="hover:text-slate-700">Sign Up</Link>
-            <Link href="/auth/login" className="hover:text-slate-700">Sign In</Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

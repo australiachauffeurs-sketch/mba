@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { NOINDEX } from "@/lib/site";
+
+// Alternate home page design: duplicate content.
+export const metadata = NOINDEX;
 import {
   Sparkles, Users, TrendingUp, Brain, ArrowRight, Star,
   MapPin, Briefcase, MessageSquare, Calendar, BookOpen,

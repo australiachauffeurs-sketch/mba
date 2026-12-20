@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { NOINDEX } from "@/lib/site";
+
+// Investor pitch page: reachable by link, kept out of search.
+export const metadata = NOINDEX;
 import {
   Sparkles, ArrowRight, TrendingUp, Users, Brain, Zap,
   CheckCircle, Star, Building2, GraduationCap, Network,

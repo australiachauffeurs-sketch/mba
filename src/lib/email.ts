@@ -1,3 +1,5 @@
+import { siteUrl } from "@/lib/site"
+
 interface SendEmailOptions {
   to: string
   subject: string
@@ -27,10 +29,7 @@ export async function sendEmail({ to, subject, html }: SendEmailOptions): Promis
 
 /** Base URL for links in emails: NEXT_PUBLIC_SITE_URL, else the Vercel production URL. */
 export function platformUrl(): string {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL
-  if (configured) return configured.replace(/\/$/, "")
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  return "http://localhost:3000"
+  return siteUrl()
 }
 
 // User-supplied text (names, topics, message previews) must be escaped before it goes into HTML.
