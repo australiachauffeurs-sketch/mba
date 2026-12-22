@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { createBrowserClient } from "@supabase/ssr";
-import { loadMyProfile } from "@/lib/my-profile";
+import { loadMyProfile, loadMyRoleProfile } from "@/lib/my-profile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Topbar } from "@/components/layout/topbar";
@@ -761,11 +761,7 @@ export default function AlumniProfilePage() {
 
     const [profilesRes, alumniRes] = await Promise.all([
       loadMyProfile(supabase, user.id),
-      supabase
-        .from("alumni_profiles")
-        .select("*")
-        .eq("profile_id", user.id)
-        .single(),
+      loadMyRoleProfile(supabase, "alumni_profiles", user.id),
     ]);
 
     const p = profilesRes.data;
@@ -820,7 +816,7 @@ export default function AlumniProfilePage() {
   }, [supabase]);
 
   useEffect(() => {
-    loadProfile();
+    queueMicrotask(loadProfile);
   }, [loadProfile]);
 
   // ── Set field helper ──────────────────────────────────────────────────────

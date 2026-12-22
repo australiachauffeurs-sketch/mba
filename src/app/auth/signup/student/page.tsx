@@ -381,7 +381,7 @@ export default function StudentSignupPage() {
               <input type="checkbox" checked={form.openToMentor}
                 onChange={(e) => set("openToMentor", e.target.checked)}
                 className="w-4 h-4 accent-indigo-600 rounded" />
-              <span className="text-sm text-slate-700">I'm open to mentoring other students in the future</span>
+              <span className="text-sm text-slate-700">I&apos;m open to mentoring other students in the future</span>
             </label>
           </div>
         )}

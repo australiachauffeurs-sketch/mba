@@ -7,7 +7,7 @@ import { cn, getRoleBadgeColor } from "@/lib/utils";
 import { UserRole } from "@/lib/types";
 import { createBrowserClient } from "@supabase/ssr";
 import {
-  LayoutDashboard, Users, Sparkles, MessageSquare, TrendingUp, Settings,
+  LayoutDashboard, Users, Sparkles, MessageSquare, TrendingUp, Flag, UserCog,
   BookOpen, Briefcase, DollarSign, BarChart3, Bell, LogOut, UserCircle,
   Calendar, Handshake, Building2, PlusCircle, ClipboardList,
 } from "lucide-react";
@@ -60,8 +60,8 @@ const navByRole: Record<UserRole, NavItem[]> = {
     { label: "Analytics", href: "/admin/analytics", icon: BarChart3 },
     { label: "Users", href: "/admin/users", icon: Users },
     { label: "Connections", href: "/admin/connections", icon: Sparkles },
-    { label: "Reports", href: "/admin/reports", icon: TrendingUp },
-    { label: "Settings", href: "/admin/settings", icon: Settings },
+    { label: "Moderation", href: "/admin/moderation", icon: Flag },
+    { label: "Exports", href: "/admin/reports", icon: TrendingUp },
   ],
   organisation: [
     { label: "Dashboard", href: "/organisation", icon: LayoutDashboard },
@@ -175,6 +175,11 @@ export function Sidebar({ role, userName, userEmail }: SidebarProps) {
               {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           )}
+        </Link>
+        <Link href="/account"
+          className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-50">
+          <UserCog className="w-4 h-4" />
+          Account &amp; data
         </Link>
         <button onClick={handleLogout}
           className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-red-50 hover:text-red-600 transition-colors">

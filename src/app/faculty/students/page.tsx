@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { LoadError } from "@/components/ui/load-error";
 import { ConnectButton } from "@/components/connections/connect-button";
 import { createBrowserClient } from "@supabase/ssr";
 import { Topbar } from "@/components/layout/topbar";
@@ -20,6 +21,11 @@ interface Student {
 export default function StudentsPage() {
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const reportLoadError = (e: { message: string }) => {
+    console.error("load failed:", e.message);
+    setLoadError("Some information couldn't be loaded. Reload the page to try again.");
+  };
   const [search, setSearch] = useState("");
   const [connected, setConnected] = useState<Set<string>>(new Set());
 
@@ -30,12 +36,13 @@ export default function StudentsPage() {
 
   const fetchStudents = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase
+    const { data, error: loadErr1 } = await supabase
       .from("profiles")
       .select("id, full_name, student_profiles(program, specialization, career_goal, career_interests, skills)")
       .eq("role", "student");
+    if (loadErr1) reportLoadError(loadErr1);
 
-    const mapped: Student[] = (data || []).map((p: any) => {
+    const mapped: Student[] = (data || []).map((p) => {
       const sp = Array.isArray(p.student_profiles) ? p.student_profiles[0] : p.student_profiles;
       return {
         id: p.id,
@@ -52,7 +59,7 @@ export default function StudentsPage() {
     setLoading(false);
   }, [supabase]);
 
-  useEffect(() => { fetchStudents(); }, [fetchStudents]);
+  useEffect(() => { queueMicrotask(fetchStudents); }, [fetchStudents]);
 
 
   const filtered = students.filter(s =>
@@ -64,6 +71,7 @@ export default function StudentsPage() {
     <>
       <Topbar title="Students" subtitle="MBA students matched to your research and expertise" />
       <main className="flex-1 p-6 space-y-6">
+        <LoadError message={loadError} />
         {/* Metrics */}
         <div className="grid grid-cols-3 gap-4">
           {[

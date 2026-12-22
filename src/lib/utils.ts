@@ -35,3 +35,12 @@ export function getRoleBadgeColor(role: string) {
   };
   return colors[role] ?? "bg-gray-500";
 }
+
+/**
+ * A joined row from Supabase. Without generated types, embeds are typed as lists
+ * even when PostgREST returns a single object (and one-to-one embeds come back as
+ * objects), so accept either shape.
+ */
+export function one<T>(v: T | T[] | null | undefined): T | null {
+  return (Array.isArray(v) ? v[0] : v) ?? null
+}

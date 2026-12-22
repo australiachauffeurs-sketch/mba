@@ -238,7 +238,7 @@ export default function ForStudentsPage() {
           </div>
           <h1 className="text-5xl md:text-6xl font-bold mb-5 leading-tight tracking-tight">
             MBA is hard enough.<br />
-            <span className="text-indigo-400">Your network shouldn't be.</span>
+            <span className="text-indigo-400">Your network shouldn&apos;t be.</span>
           </h1>
           <p className="text-xl text-slate-300 max-w-2xl mx-auto leading-relaxed mb-10">
             UniConnect identifies every real obstacle MBA students hit — from finding the right mentor to getting in front of investors — and gives you AI-powered tools to break through each one.

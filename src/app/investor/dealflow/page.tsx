@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { one } from "@/lib/utils";
+import { LoadError } from "@/components/ui/load-error";
 import { createBrowserClient } from "@supabase/ssr";
 import { Topbar } from "@/components/layout/topbar";
 import { Card, CardContent } from "@/components/ui/card";
@@ -24,6 +26,11 @@ export default function DealFlowPage() {
   const [startups, setStartups] = useState<Startup[]>([]);
   const [passed, setPassed] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const reportLoadError = (e: { message: string }) => {
+    console.error("load failed:", e.message);
+    setLoadError("Some information couldn't be loaded. Reload the page to try again.");
+  };
   const [connecting, setConnecting] = useState<string | null>(null);
   const [interested, setInterested] = useState<Set<string>>(new Set());
   const [investorSectors, setInvestorSectors] = useState<string[]>([]);
@@ -45,23 +52,25 @@ export default function DealFlowPage() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setLoading(false); return; }
 
-    const { data: ip } = await supabase
+    const { data: ip, error: loadErr1 } = await supabase
       .from("investor_profiles")
       .select("industries, stage_focus")
       .eq("profile_id", user.id)
       .single();
+    if (loadErr1) reportLoadError(loadErr1);
 
     const sectors: string[] = ip?.industries ?? [];
     const stages: string[] = ip?.stage_focus ?? [];
     setInvestorSectors(sectors);
     setInvestorStages(stages);
 
-    const { data: startupsData } = await supabase
+    const { data: startupsData, error: loadErr2 } = await supabase
       .from("startups")
       .select("id, founder_id, name, tagline, sector, stage, raising, hiring, founder:founder_id(full_name)")
       .order("created_at", { ascending: false });
+    if (loadErr2) reportLoadError(loadErr2);
 
-    const mapped: Startup[] = (startupsData || []).map((s: any) => {
+    const mapped: Startup[] = (startupsData || []).map((s) => {
       const sectorMatch = sectors.includes(s.sector) ? 50 : 0;
       const stageMatch = stages.includes(s.stage) ? 50 : 0;
       return {
@@ -73,7 +82,7 @@ export default function DealFlowPage() {
         stage: s.stage ?? "",
         raising: s.raising ?? false,
         hiring: s.hiring ?? false,
-        founder_name: s.founder?.full_name ?? "Unknown Founder",
+        founder_name: one(s.founder)?.full_name ?? "Unknown Founder",
         matchScore: sectorMatch + stageMatch,
       };
     });
@@ -82,19 +91,18 @@ export default function DealFlowPage() {
     setLoading(false);
   }, [supabase]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => { queueMicrotask(fetchData); }, [fetchData]);
 
   async function handleInterested(startup: Startup) {
     setConnecting(startup.id);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      await supabase.from("connections").insert({
-        requester_id: user.id,
-        recipient_id: startup.founder_id,
-        status: "pending",
-      });
-      setInterested(prev => new Set([...prev, startup.id]));
-    }
+    // Through the API, so the founder is notified and duplicates are caught.
+    const res = await fetch("/api/connections", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ recipient_id: startup.founder_id, message: `I'm interested in ${startup.name ?? "your startup"} and would like to learn more.` }),
+    });
+    if (res.ok || res.status === 409) setInterested(prev => new Set([...prev, startup.id]));
+    else setLoadError("Couldn't send your interest. Please try again.");
     setConnecting(null);
   }
 
@@ -107,6 +115,7 @@ export default function DealFlowPage() {
     <>
       <Topbar title="Deal Flow" subtitle="MBA-founded startups matched to your investment thesis" />
       <main className="flex-1 p-6 space-y-6">
+        <LoadError message={loadError} />
         {/* Metric Cards */}
         <div className="grid grid-cols-4 gap-4">
           {[

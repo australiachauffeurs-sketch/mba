@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { LoadError } from "@/components/ui/load-error";
 import { createBrowserClient } from "@supabase/ssr";
 import { Topbar } from "@/components/layout/topbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +25,11 @@ export default function ResearchPage() {
   const [postForm, setPostForm] = useState({ title: "", description: "" });
   const [posting, setPosting] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const reportLoadError = (e: { message: string }) => {
+    console.error("load failed:", e.message);
+    setLoadError("Some information couldn't be loaded. Reload the page to try again.");
+  };
 
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -35,26 +41,28 @@ export default function ResearchPage() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setLoading(false); return; }
 
-    const { data: fp } = await supabase
+    const { data: fp, error: loadErr1 } = await supabase
       .from("faculty_profiles")
       .select("research_areas")
       .eq("profile_id", user.id)
       .single();
+    if (loadErr1) reportLoadError(loadErr1);
 
     setResearchAreas(fp?.research_areas ?? []);
 
-    const { data: opps } = await supabase
+    const { data: opps, error: loadErr2 } = await supabase
       .from("opportunities")
       .select("id, title, description, created_at")
       .eq("type", "research")
       .order("created_at", { ascending: false });
+    if (loadErr2) reportLoadError(loadErr2);
 
     setOpportunities(opps ?? []);
     setLoading(false);
     setLoadingOpp(false);
   }, [supabase]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => { queueMicrotask(fetchData); }, [fetchData]);
 
   function addArea() {
     const trimmed = newArea.trim();
@@ -83,14 +91,21 @@ export default function ResearchPage() {
     setPosting(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      const { data } = await supabase.from("opportunities").insert({
+      const { data, error: postErr } = await supabase.from("opportunities").insert({
         title: postForm.title,
         description: postForm.description,
         type: "research",
         posted_by: user.id,
       }).select().single();
+      if (postErr) {
+        console.error("posting research role failed:", postErr.message);
+        setLoadError("Couldn't post the role. Please try again.");
+        setPosting(false);
+        return;
+      }
       if (data) setOpportunities(prev => [data, ...prev]);
     }
+    setLoadError(null);
     setPostForm({ title: "", description: "" });
     setPosting(false);
   }
@@ -99,6 +114,7 @@ export default function ResearchPage() {
     <>
       <Topbar title="Research" subtitle="Manage your research areas and find research assistants" />
       <main className="flex-1 p-6 space-y-6">
+        <LoadError message={loadError} />
         {/* Tabs */}
         <div className="flex gap-1 bg-slate-100 rounded-lg p-1 w-fit">
           {(["areas", "ra"] as const).map(t => (

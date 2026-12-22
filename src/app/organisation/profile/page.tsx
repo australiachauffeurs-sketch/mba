@@ -147,8 +147,8 @@ export default function OrganisationProfilePage() {
 
       if (profileRes.error || orgRes.error) throw new Error(profileRes.error?.message || orgRes.error?.message);
       showToast("success", "Profile saved successfully!");
-    } catch (e: any) {
-      showToast("error", e.message || "Save failed");
+    } catch (e) {
+      showToast("error", (e instanceof Error && e.message) || "Save failed");
     } finally {
       setSaving(false);
     }

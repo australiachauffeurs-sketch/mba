@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { createBrowserClient } from "@supabase/ssr";
-import { loadMyProfile } from "@/lib/my-profile";
+import { loadMyProfile, loadMyRoleProfile } from "@/lib/my-profile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Topbar } from "@/components/layout/topbar";
@@ -411,11 +411,7 @@ export default function InvestorProfilePage() {
 
     const [{ data: profile }, { data: inv }] = await Promise.all([
       loadMyProfile(supabase, user.id),
-      supabase
-        .from("investor_profiles")
-        .select("*")
-        .eq("profile_id", user.id)
-        .single(),
+      loadMyRoleProfile(supabase, "investor_profiles", user.id),
     ]);
 
     setForm({
@@ -447,7 +443,7 @@ export default function InvestorProfilePage() {
   }, [supabase]);
 
   useEffect(() => {
-    loadProfile();
+    queueMicrotask(loadProfile);
   }, [loadProfile]);
 
   // ── Save ──────────────────────────────────────────────────────────────────

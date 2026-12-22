@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react"
 import { createBrowserClient } from "@supabase/ssr"
-import { Send, Search, Loader2, MessageSquare, User, CheckCheck } from "lucide-react"
+import { Send, Search, Loader2, MessageSquare, User, CheckCheck, Ban, Flag, X } from "lucide-react"
 import { Topbar } from "@/components/layout/topbar"
 
 /* ── Types ── */
@@ -55,6 +55,11 @@ export function MessagesUI() {
   const [loadingConvs, setLoadingConvs] = useState(true)
   const [loadingThread, setLoadingThread] = useState(false)
   const [sending, setSending]           = useState(false)
+  const [sendError, setSendError]       = useState<string | null>(null)
+  const [blocked, setBlocked]           = useState<Set<string>>(new Set())
+  const [reporting, setReporting]       = useState(false)
+  const [reportReason, setReportReason] = useState("")
+  const [notice, setNotice]             = useState<string | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef  = useRef<HTMLInputElement>(null)
 
@@ -76,6 +81,23 @@ export function MessagesUI() {
   }, [])
 
   useEffect(() => { fetchConvs() }, [fetchConvs])
+
+  /* ── People I've blocked ── */
+  useEffect(() => {
+    fetch("/api/blocks").then(r => (r.ok ? r.json() : [])).then((ids: string[]) => setBlocked(new Set(ids))).catch(() => {})
+  }, [])
+
+  /* ── ?with=<id> opens a conversation with that member (e.g. from a Message link) ── */
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("with")
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return
+    void getSupabase().from("profiles").select("id, full_name, role").eq("id", id).maybeSingle()
+      .then(({ data }: { data: Profile | null }) => {
+        if (!data) return
+        setSelected(data)
+        void fetch(`/api/messages?with=${data.id}`).then(r => (r.ok ? r.json() : [])).then(setMessages)
+      })
+  }, [])
 
   /* ── Fetch thread ── */
   const fetchThread = useCallback(async (partnerId: string) => {
@@ -137,6 +159,9 @@ export function MessagesUI() {
 
   /* ── Select conversation ── */
   function selectConv(conv: Conv) {
+    setSendError(null)
+    setNotice(null)
+    setReporting(false)
     setSelected(conv.partner)
     setConvs(prev => prev.map(c => c.partner.id === conv.partner.id ? { ...c, unread: 0 } : c))
     fetchThread(conv.partner.id)
@@ -147,6 +172,7 @@ export function MessagesUI() {
   async function sendMessage() {
     if (!input.trim() || !selected || sending) return
     const content = input.trim()
+    setSendError(null)
     setInput("")
     setSending(true)
 
@@ -173,16 +199,47 @@ export function MessagesUI() {
         setMessages(prev => prev.map(m => m.id === optimistic.id ? real : m))
         fetchConvs()
       } else {
-        // Roll back
+        // Roll back and say why (not connected, blocked, too many messages…)
+        const body = await res.json().catch(() => ({}))
+        setSendError(body.error || "Couldn't send the message. Please try again.")
         setMessages(prev => prev.filter(m => m.id !== optimistic.id))
         setInput(content)
       }
     } catch {
+      setSendError("Couldn't reach UniConnect. Check your connection and try again.")
       setMessages(prev => prev.filter(m => m.id !== optimistic.id))
       setInput(content)
     } finally {
       setSending(false)
     }
+  }
+
+  async function toggleBlock() {
+    if (!selected) return
+    const isBlocked = blocked.has(selected.id)
+    if (!isBlocked && !window.confirm(`Block ${selected.full_name}? Neither of you will be able to message the other.`)) return
+    const res = isBlocked
+      ? await fetch(`/api/blocks?user_id=${selected.id}`, { method: "DELETE" })
+      : await fetch("/api/blocks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user_id: selected.id }) })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) { setNotice(body.error || "Something went wrong. Please try again."); return }
+    setBlocked(prev => { const n = new Set(prev); if (isBlocked) n.delete(selected.id); else n.add(selected.id); return n })
+    setNotice(isBlocked ? `${selected.full_name} is unblocked.` : `${selected.full_name} is blocked.`)
+  }
+
+  async function sendReport() {
+    if (!selected || !reportReason.trim()) return
+    const lastFromThem = [...messages].reverse().find(m => m.sender_id === selected.id && !m.id.startsWith("opt-"))
+    const res = await fetch("/api/reports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reported_id: selected.id, message_id: lastFromThem?.id, reason: reportReason.trim() }),
+    })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) { setNotice(body.error || "Couldn't send the report. Please try again."); return }
+    setReporting(false)
+    setReportReason("")
+    setNotice("Thanks. Your report was sent to the UniConnect team.")
   }
 
   const filtered = convs.filter(c =>
@@ -281,11 +338,26 @@ export function MessagesUI() {
                   <p className="text-sm font-semibold text-slate-900 truncate">{selected.full_name}</p>
                   <p className="text-xs text-slate-500 capitalize">{selected.role}</p>
                 </div>
-                <div className="flex items-center gap-1.5 text-xs text-green-600 bg-green-50 border border-green-200 px-2.5 py-1 rounded-full font-medium">
-                  <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
-                  Live
-                </div>
+                <button onClick={() => setReporting(r => !r)} className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800 px-2 py-1 rounded hover:bg-slate-50">
+                  <Flag className="w-3.5 h-3.5" /> Report
+                </button>
+                <button onClick={toggleBlock} className="flex items-center gap-1 text-xs text-slate-500 hover:text-red-600 px-2 py-1 rounded hover:bg-slate-50">
+                  <Ban className="w-3.5 h-3.5" /> {blocked.has(selected.id) ? "Unblock" : "Block"}
+                </button>
               </div>
+              {reporting && (
+                <div className="px-5 py-3 bg-amber-50 border-b border-amber-200 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-amber-900">Report {selected.full_name} to the UniConnect team</p>
+                    <button onClick={() => setReporting(false)} aria-label="Cancel report" className="text-amber-700"><X className="w-3.5 h-3.5" /></button>
+                  </div>
+                  <textarea value={reportReason} onChange={e => setReportReason(e.target.value.slice(0, 2000))} rows={2}
+                    placeholder="What happened? (e.g. spam, harassment, a fake profile)"
+                    className="w-full text-sm border border-amber-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-amber-300" />
+                  <button onClick={sendReport} disabled={!reportReason.trim()} className="text-xs font-medium bg-amber-600 text-white px-3 py-1.5 rounded-md disabled:opacity-40">Send report</button>
+                </div>
+              )}
+              {notice && <p className="px-5 py-2 text-xs text-slate-600 bg-slate-50 border-b border-slate-200">{notice}</p>}
 
               {/* Messages */}
               <div className="flex-1 overflow-y-auto px-5 py-4 space-y-2">
@@ -328,6 +400,7 @@ export function MessagesUI() {
                 <div ref={bottomRef} />
               </div>
 
+              {sendError && <p className="px-5 py-2 text-xs text-red-600 bg-red-50 border-t border-red-100">{sendError}</p>}
               {/* Input bar */}
               <div className="px-5 py-3.5 bg-white border-t border-slate-200 flex items-center gap-3">
                 <input

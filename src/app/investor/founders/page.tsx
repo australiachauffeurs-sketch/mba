@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { one } from "@/lib/utils";
+import { LoadError } from "@/components/ui/load-error";
 import { ConnectButton } from "@/components/connections/connect-button";
 import { createBrowserClient } from "@supabase/ssr";
 import { Topbar } from "@/components/layout/topbar";
@@ -23,6 +25,11 @@ interface Founder {
 export default function FoundersPage() {
   const [founders, setFounders] = useState<Founder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const reportLoadError = (e: { message: string }) => {
+    console.error("load failed:", e.message);
+    setLoadError("Some information couldn't be loaded. Reload the page to try again.");
+  };
   const [search, setSearch] = useState("");
   const [connected, setConnected] = useState<Set<string>>(new Set());
 
@@ -33,17 +40,19 @@ export default function FoundersPage() {
 
   const fetchFounders = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase
+    const { data, error: loadErr1 } = await supabase
       .from("startups")
       .select("id, name, tagline, sector, stage, founder_id, founder:founder_id(id, full_name, alumni_profiles(company, job_title, expertise_areas))")
       .order("created_at", { ascending: false });
+    if (loadErr1) reportLoadError(loadErr1);
 
-    const mapped: Founder[] = (data || []).map((s: any) => {
-      const ap = Array.isArray(s.founder?.alumni_profiles) ? s.founder?.alumni_profiles[0] : s.founder?.alumni_profiles;
+    const mapped: Founder[] = (data || []).map((s) => {
+      const founder = one(s.founder);
+      const ap = one(founder?.alumni_profiles);
       return {
         startupId: s.id,
         founderId: s.founder_id,
-        founderName: s.founder?.full_name ?? "Unknown",
+        founderName: founder?.full_name ?? "Unknown",
         company: ap?.company ?? "",
         jobTitle: ap?.job_title ?? "",
         expertiseAreas: ap?.expertise_areas ?? [],
@@ -58,7 +67,7 @@ export default function FoundersPage() {
     setLoading(false);
   }, [supabase]);
 
-  useEffect(() => { fetchFounders(); }, [fetchFounders]);
+  useEffect(() => { queueMicrotask(fetchFounders); }, [fetchFounders]);
 
 
   const filtered = founders.filter(f =>
@@ -74,6 +83,7 @@ export default function FoundersPage() {
     <>
       <Topbar title="MBA Founders" subtitle="Directory of founders who have submitted startups" />
       <main className="flex-1 p-6 space-y-6">
+        <LoadError message={loadError} />
         {/* Metrics */}
         <div className="grid grid-cols-3 gap-4">
           {[

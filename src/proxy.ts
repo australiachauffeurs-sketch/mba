@@ -26,7 +26,7 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  const protectedPrefixes = ["/student", "/alumni", "/faculty", "/investor", "/admin", "/organisation"];
+  const protectedPrefixes = ["/student", "/alumni", "/faculty", "/investor", "/admin", "/organisation", "/account", "/notifications"];
   const isProtected = protectedPrefixes.some((p) => pathname.startsWith(p));
   const isAuthPage = pathname.startsWith("/auth") && !pathname.startsWith("/auth/callback");
 

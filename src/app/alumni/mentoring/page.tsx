@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { one } from "@/lib/utils";
+import { LoadError } from "@/components/ui/load-error";
 import { createBrowserClient } from "@supabase/ssr";
 import { Topbar } from "@/components/layout/topbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +26,11 @@ export default function MentoringPage() {
   const [tab, setTab] = useState<"requests" | "active">("requests");
   const [sessions, setSessions] = useState<MentorSession[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const reportLoadError = (e: { message: string }) => {
+    console.error("load failed:", e.message);
+    setLoadError("Some information couldn't be loaded. Reload the page to try again.");
+  };
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   const supabase = createBrowserClient(
@@ -36,7 +43,7 @@ export default function MentoringPage() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setLoading(false); return; }
 
-    const { data } = await supabase
+    const { data, error: loadErr1 } = await supabase
       .from("mentor_sessions")
       .select(`
         id, mentor_id, mentee_id, status, topic, scheduled_at, created_at,
@@ -44,8 +51,12 @@ export default function MentoringPage() {
       `)
       .eq("mentor_id", user.id)
       .order("created_at", { ascending: false });
+    if (loadErr1) reportLoadError(loadErr1);
 
-    const mapped: MentorSession[] = (data || []).map((s: any) => ({
+    const mapped: MentorSession[] = (data || []).map((s) => {
+      const mentee = one(s.mentee);
+      const sp = one(mentee?.student_profiles);
+      return {
       id: s.id,
       mentor_id: s.mentor_id,
       mentee_id: s.mentee_id,
@@ -53,16 +64,17 @@ export default function MentoringPage() {
       topic: s.topic,
       scheduled_at: s.scheduled_at,
       created_at: s.created_at,
-      mentee_name: s.mentee?.full_name ?? "Unknown",
-      mentee_program: s.mentee?.student_profiles?.[0]?.program ?? "",
-      mentee_career_goal: s.mentee?.student_profiles?.[0]?.career_goal ?? "",
-    }));
+      mentee_name: mentee?.full_name ?? "Unknown",
+      mentee_program: sp?.program ?? "",
+      mentee_career_goal: sp?.career_goal ?? "",
+    };
+    });
 
     setSessions(mapped);
     setLoading(false);
   }, [supabase]);
 
-  useEffect(() => { fetchSessions(); }, [fetchSessions]);
+  useEffect(() => { queueMicrotask(fetchSessions); }, [fetchSessions]);
 
   async function updateStatus(sessionId: string, status: "accepted" | "declined" | "completed") {
     setActionLoading(sessionId);
@@ -80,6 +92,7 @@ export default function MentoringPage() {
     <>
       <Topbar title="Mentoring" subtitle="Guide the next generation of MBA students" />
       <main className="flex-1 p-6 space-y-6">
+        <LoadError message={loadError} />
         {/* Metric Cards */}
         <div className="grid grid-cols-3 gap-4">
           {[

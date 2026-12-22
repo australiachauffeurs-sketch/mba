@@ -213,7 +213,7 @@ export default function HomePage() {
               <span className="text-xs sm:text-sm font-medium opacity-80">Example AI Insight</span>
             </div>
             <blockquote className="text-lg sm:text-xl lg:text-2xl font-medium leading-relaxed mb-4 sm:mb-6">
-              &ldquo;You want to become a fintech founder. <strong>Three alumni</strong> built fintech companies, <strong>two investors</strong> in the network invest in fintech, and <strong>one professor</strong> is researching digital payments. The system has automatically introduced all five.&rdquo;
+              &ldquo;You want to become a fintech founder. <strong>Three alumni</strong> built fintech companies, <strong>two investors</strong> in the network invest in fintech, and <strong>one professor</strong> is researching digital payments. UniConnect lines up all five, with a drafted introduction for each.&rdquo;
             </blockquote>
             <div className="flex items-start sm:items-center gap-2 sm:gap-3">
               <Star className="w-4 h-4 text-yellow-300 fill-yellow-300 flex-shrink-0 mt-0.5 sm:mt-0" />

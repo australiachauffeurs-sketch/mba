@@ -1,4 +1,5 @@
 import { Topbar } from "@/components/layout/topbar";
+import { one } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Calendar, Briefcase, Users, ArrowRight, Building2, PlusCircle } from "lucide-react";
 import Link from "next/link";
@@ -150,14 +151,14 @@ export default async function OrganisationDashboard() {
               </div>
               {recentApps.data && recentApps.data.length > 0 ? (
                 <div className="space-y-3">
-                  {recentApps.data.map((app: any) => (
+                  {recentApps.data.map((app) => (
                     <div key={app.id} className="flex items-start gap-3 py-2 border-b border-slate-100 last:border-0">
                       <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center flex-shrink-0 text-sm font-semibold text-blue-600">
-                        {(app.profiles?.full_name || "?")[0].toUpperCase()}
+                        {(one(app.profiles)?.full_name || "?")[0].toUpperCase()}
                       </div>
                       <div>
-                        <p className="text-sm font-medium text-slate-800">{app.profiles?.full_name || "Student"}</p>
-                        <p className="text-xs text-slate-400">{app.opportunities?.title}</p>
+                        <p className="text-sm font-medium text-slate-800">{one(app.profiles)?.full_name || "Student"}</p>
+                        <p className="text-xs text-slate-400">{one(app.opportunities)?.title}</p>
                       </div>
                     </div>
                   ))}

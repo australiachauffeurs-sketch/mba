@@ -77,7 +77,7 @@ export default function PrivacyPage() {
       <h2>Your choices and rights</h2>
       <ul>
         <li>You can view and edit your profile at any time from your dashboard.</li>
-        <li>You can ask us for a copy of your data, to correct it, or to delete your account.</li>
+        <li>You can download a copy of your data, or permanently delete your account, at any time from <strong>Account &amp; data</strong> in your dashboard. You can also ask us to do this for you.</li>
         <li>Depending on where you live, you may have additional rights under local data protection law, including the right to complain to a data protection authority.</li>
       </ul>
       <p>To make a request, contact us at {contact}.</p>

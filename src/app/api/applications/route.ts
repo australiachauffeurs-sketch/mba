@@ -21,7 +21,7 @@ export async function GET(req: Request) {
         *,
         applicant:applicant_id(
           id, full_name, role,
-          student_profiles(program, specialization, career_goal, skills, gpa)
+          student_profiles(program, specialization, career_goal, skills)
         )
       `)
       .eq("opportunity_id", opportunityId)

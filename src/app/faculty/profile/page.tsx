@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, KeyboardEvent } from "react";
 import { createBrowserClient } from "@supabase/ssr";
-import { loadMyProfile } from "@/lib/my-profile";
+import { loadMyProfile, loadMyRoleProfile } from "@/lib/my-profile";
 import { Topbar } from "@/components/layout/topbar";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -229,7 +229,7 @@ export default function FacultyProfilePage() {
 
       const [{ data: prof }, { data: fac }] = await Promise.all([
         loadMyProfile(supabase, user.id),
-        supabase.from("faculty_profiles").select("*").eq("profile_id", user.id).single(),
+        loadMyRoleProfile(supabase, "faculty_profiles", user.id),
       ]);
 
       setForm({

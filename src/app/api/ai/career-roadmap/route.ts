@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { createServiceClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import OpenAI from "openai"
 import { checkAiQuota } from "@/lib/ai-quota";
@@ -96,7 +97,8 @@ export async function GET(req: Request) {
     // Fetch student profile including cached roadmap
     const [{ data: profile }, { data: sp }] = await Promise.all([
       supabase.from("profiles").select("full_name, bio").eq("id", user.id).single(),
-      supabase.from("student_profiles")
+      // Own row only; the saved roadmap is hidden from other members, so read it with the service role.
+      createServiceClient().from("student_profiles")
         .select("program, specialization, career_goal, custom_career_goal, skills, career_interests, interests, work_experience, gpa, batch_year, career_roadmap, career_roadmap_at")
         .eq("profile_id", user.id).single(),
     ])

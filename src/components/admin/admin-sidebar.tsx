@@ -4,19 +4,17 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Sparkles, LayoutDashboard, Users, Network, BarChart2,
-  Briefcase, Calendar, MessageSquare, Settings, LogOut, Shield,
+  Flag, Download, LogOut, Shield,
 } from "lucide-react";
 import { adminLogout } from "@/app/admin/login/action";
 
 const nav = [
   { label: "Dashboard",    href: "/admin",             icon: LayoutDashboard },
   { label: "Users",        href: "/admin/users",        icon: Users },
+  { label: "Moderation",   href: "/admin/moderation",   icon: Flag },
   { label: "Connections",  href: "/admin/connections",  icon: Network },
-  { label: "Opportunities",href: "/admin/opportunities",icon: Briefcase },
-  { label: "Events",       href: "/admin/events",       icon: Calendar },
-  { label: "Messages",     href: "/admin/messages",     icon: MessageSquare },
   { label: "Analytics",    href: "/admin/analytics",    icon: BarChart2 },
-  { label: "Settings",     href: "/admin/settings",     icon: Settings },
+  { label: "Exports",      href: "/admin/reports",      icon: Download },
 ];
 
 export function AdminSidebar() {

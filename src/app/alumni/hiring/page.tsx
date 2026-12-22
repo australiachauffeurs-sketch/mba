@@ -34,7 +34,6 @@ type Applicant = {
       specialization?: string
       career_goal?: string
       skills?: string[]
-      gpa?: number
     } | null
   } | null
 }
@@ -199,7 +198,6 @@ export default function HiringPage() {
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <p className="font-semibold text-sm text-slate-900">{app.applicant?.full_name ?? "Unknown"}</p>
                                   {sp?.program && <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">{sp.program}</span>}
-                                  {sp?.gpa && <span className="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full">GPA {sp.gpa}</span>}
                                 </div>
                                 {sp?.career_goal && <p className="text-xs text-slate-500 mt-0.5">Goal: {sp.career_goal}</p>}
                                 {sp?.skills && sp.skills.length > 0 && (

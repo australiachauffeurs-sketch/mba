@@ -234,7 +234,7 @@ export default function PitchPage() {
               The network is the <span className="text-violet-400">journey.</span>
             </h2>
             <p className="text-white/50 max-w-xl mx-auto text-sm sm:text-base">
-              Employers no longer differentiate between MBA programmes on curriculum alone. What they ask is: <em className="text-white/80">"Who does this person know, and who vouches for them?"</em>
+              Employers no longer differentiate between MBA programmes on curriculum alone. What they ask is: <em className="text-white/80">&ldquo;Who does this person know, and who vouches for them?&rdquo;</em>
             </p>
           </div>
 
@@ -275,7 +275,7 @@ export default function PitchPage() {
 
           <div className="mt-8 bg-indigo-600/10 border border-indigo-500/20 rounded-2xl p-6 text-center">
             <p className="text-white/80 text-base sm:text-lg font-medium leading-relaxed">
-              <span className="text-indigo-400 font-bold">The master's degree</span> gives students the credential.<br />
+              <span className="text-indigo-400 font-bold">The master&apos;s degree</span> gives students the credential.<br />
               <span className="text-violet-400 font-bold">The connections and network</span> give students the worth that the future actually demands.<br />
               <span className="text-white/40 text-sm mt-2 block">UniConnect AI delivers both — and makes your department the proof.</span>
             </p>
@@ -309,7 +309,7 @@ export default function PitchPage() {
             <p className="text-base sm:text-lg font-medium leading-relaxed">
               Your department invested <span className="text-indigo-400 font-bold">years</span> building alumni relationships.<br />
               Your students need those relationships <span className="text-violet-400 font-bold">now.</span><br />
-              <span className="text-white/40 text-sm mt-2 block">The gap between them? That's exactly what UniConnect AI closes — automatically.</span>
+              <span className="text-white/40 text-sm mt-2 block">The gap between them? That&apos;s exactly what UniConnect AI closes — automatically.</span>
             </p>
           </div>
         </div>
@@ -377,7 +377,7 @@ export default function PitchPage() {
             <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">7 AI agents. Infinite connections.</span>
           </h2>
           <p className="text-slate-400 max-w-xl mx-auto mb-14 text-sm sm:text-base">
-            UniConnect AI learns your department's ecosystem and runs continuously — matching, introducing, enriching, and connecting every stakeholder with zero extra admin.
+            UniConnect AI learns your department&apos;s ecosystem and runs continuously — matching, introducing, enriching, and connecting every stakeholder with zero extra admin.
           </p>
 
           {/* AI insight example */}

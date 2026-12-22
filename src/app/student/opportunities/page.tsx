@@ -5,7 +5,7 @@ import { createBrowserClient } from "@supabase/ssr"
 import { Topbar } from "@/components/layout/topbar"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Briefcase, Plus, Loader2, X, CheckCircle } from "lucide-react"
+import { Briefcase, Loader2, CheckCircle } from "lucide-react"
 
 type Opportunity = {
   id: string
@@ -49,12 +49,6 @@ export default function OpportunitiesPage() {
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState("all")
   const [userRole, setUserRole] = useState<string | null>(null)
-  const [showModal, setShowModal] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const [form, setForm] = useState({
-    title: "", company: "", type: "internship",
-    description: "", location: "", salary_range: "", deadline: "",
-  })
 
   useEffect(() => {
     async function load() {
@@ -96,23 +90,6 @@ export default function OpportunitiesPage() {
     setApplying(null)
   }
 
-  async function handleSubmit() {
-    setSubmitting(true)
-    const res = await fetch("/api/opportunities", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...form, active: true }),
-    })
-    const data = await res.json()
-    if (!data.error) {
-      setOpportunities(prev => [data, ...prev])
-      setShowModal(false)
-      setForm({ title: "", company: "", type: "internship", description: "", location: "", salary_range: "", deadline: "" })
-    }
-    setSubmitting(false)
-  }
-
-  const canPost = ["alumni", "faculty", "admin"].includes(userRole ?? "")
   const isStudent = userRole === "student"
 
   const listTabs = [
@@ -138,11 +115,6 @@ export default function OpportunitiesPage() {
             <h1 className="text-2xl font-bold text-slate-900">Opportunities</h1>
             <p className="text-sm text-slate-500 mt-0.5">Browse internships, jobs, and research positions</p>
           </div>
-          {canPost && (
-            <Button onClick={() => setShowModal(true)} className="flex items-center gap-2">
-              <Plus className="w-4 h-4" /> Post Opportunity
-            </Button>
-          )}
         </div>
 
         {/* Metric cards */}
@@ -256,51 +228,6 @@ export default function OpportunitiesPage() {
         )}
       </div>
 
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setShowModal(false)}>
-          <div className="bg-white rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold">Post Opportunity</h2>
-              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-600"><X className="w-5 h-5" /></button>
-            </div>
-            <div className="space-y-3">
-              {[
-                { label: "Title", key: "title", type: "text" },
-                { label: "Company", key: "company", type: "text" },
-                { label: "Location", key: "location", type: "text" },
-                { label: "Salary Range", key: "salary_range", type: "text" },
-                { label: "Deadline", key: "deadline", type: "date" },
-              ].map(({ label, key, type }) => (
-                <div key={key}>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">{label}</label>
-                  <input type={type} value={(form as Record<string, string>)[key]}
-                    onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300" />
-                </div>
-              ))}
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Type</label>
-                <select value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value }))}
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300">
-                  <option value="internship">Internship</option>
-                  <option value="fulltime">Full-time</option>
-                  <option value="research">Research</option>
-                  <option value="contract">Contract</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Description</label>
-                <textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-                  rows={3} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300 resize-none" />
-              </div>
-            </div>
-            <div className="flex gap-2 mt-4">
-              <Button onClick={handleSubmit} disabled={submitting} className="flex-1">{submitting ? "Posting..." : "Post"}</Button>
-              <Button variant="outline" onClick={() => setShowModal(false)}>Cancel</Button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

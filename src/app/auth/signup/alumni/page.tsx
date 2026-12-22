@@ -119,7 +119,7 @@ export default function AlumniSignupPage() {
           roll_number: form.rollNumber, company: form.company, job_title: form.jobTitle,
           industry: form.industry, years_of_experience: parseInt(form.yearsOfExperience) || 0,
           open_to_mentor: form.openToMentor, open_to_hire: form.openToHire,
-          areas_of_expertise: form.areasOfExpertise,
+          expertise_areas: form.areasOfExpertise,
         },
       });
       if (!needsEmailConfirmation) { window.location.assign("/alumni"); return; }

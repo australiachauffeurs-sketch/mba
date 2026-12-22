@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { loadMyRoleProfile } from "@/lib/my-profile";
 import { Topbar } from "@/components/layout/topbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -203,9 +204,7 @@ export default function CareerGPSPage() {
       if (!user) { setLoading(false); return; }
 
       const [spRes, updRes] = await Promise.all([
-        supabase.from("student_profiles")
-          .select("career_goal, custom_career_goal, career_roadmap")
-          .eq("profile_id", user.id).single(),
+        loadMyRoleProfile(supabase, "student_profiles", user.id),
         supabase.from("career_gps_updates")
           .select("*")
           .eq("student_id", user.id)
@@ -231,7 +230,7 @@ export default function CareerGPSPage() {
   // Trigger AI generation when entering roadmap without a cached roadmap (only once)
   useEffect(() => {
     if (step === "roadmap" && !roadmap && !roadmapLoading && !roadmapAttempted) {
-      generateRoadmap(selectedGoal);
+      queueMicrotask(() => generateRoadmap(selectedGoal));
     }
   }, [step, roadmap, roadmapLoading, roadmapAttempted, selectedGoal, generateRoadmap]);
 

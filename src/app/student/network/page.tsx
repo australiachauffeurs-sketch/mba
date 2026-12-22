@@ -317,7 +317,9 @@ export default function NetworkPage() {
                             onStatus={(st) => setConnectionMap((prev) => ({ ...prev, [person.id]: st }))}
                           />
                         )}
-                        <a href="/student/messages" className="text-xs text-indigo-600 hover:text-indigo-700 px-2 py-1 rounded hover:bg-slate-50">Message</a>
+                        {status === "accepted" && (
+                          <a href={`/student/messages?with=${person.id}`} className="text-xs text-indigo-600 hover:text-indigo-700 px-2 py-1 rounded hover:bg-slate-50">Message</a>
+                        )}
                       </div>
                     </div>
                   </CardContent>

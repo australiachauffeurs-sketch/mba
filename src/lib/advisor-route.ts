@@ -1,4 +1,5 @@
 import "server-only";
+import { createServiceClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { checkAiQuota } from "@/lib/ai-quota";
@@ -26,7 +27,8 @@ export async function advisorGet(req: Request, cfg: {
 
   const [{ data: profile }, { data: roleRow }] = await Promise.all([
     supabase.from("profiles").select("full_name, role, headline, bio").eq("id", user.id).single(),
-    supabase.from(cfg.table).select(`${cfg.select}, ai_recommendations`).eq("profile_id", user.id).maybeSingle(),
+    // Own row only. Saved AI results are hidden from other members, so read them with the service role.
+    createServiceClient().from(cfg.table).select(`${cfg.select}, ai_recommendations`).eq("profile_id", user.id).maybeSingle(),
   ]);
   if (profile?.role !== cfg.viewer) {
     return NextResponse.json({ error: "wrong_role", message: "This advisor is for another kind of member." }, { status: 403 });

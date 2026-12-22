@@ -106,7 +106,7 @@ export default function OrganisationApplicationsPage() {
 
   const filtered = apps.filter(a => {
     const statusMatch = filter === "all" || a.status === filter;
-    const oppMatch = oppFilter === "all" || (a.opportunities as any)?.id === oppFilter;
+    const oppMatch = oppFilter === "all" || a.opportunities?.id === oppFilter;
     return statusMatch && oppMatch;
   });
 
@@ -161,9 +161,9 @@ export default function OrganisationApplicationsPage() {
         ) : (
           <div className="space-y-3">
             {filtered.map(app => {
-              const opp = app.opportunities as any;
-              const profile = app.profiles as any;
-              const studentP = app.student_profiles as any;
+              const opp = app.opportunities;
+              const profile = app.profiles;
+              const studentP = app.student_profiles;
               const initials = (profile?.full_name || "?").split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase();
 
               return (
@@ -186,7 +186,7 @@ export default function OrganisationApplicationsPage() {
                           <p className="text-xs text-slate-500">{opp?.title || "Unknown opportunity"}{opp?.type ? ` (${opp.type})` : ""}</p>
                         </div>
                         {app.cover_letter && (
-                          <p className="text-xs text-slate-500 mt-2 line-clamp-2 italic">"{app.cover_letter}"</p>
+                          <p className="text-xs text-slate-500 mt-2 line-clamp-2 italic">&ldquo;{app.cover_letter}&rdquo;</p>
                         )}
                         <p className="text-xs text-slate-300 mt-1">Applied {new Date(app.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}</p>
                       </div>

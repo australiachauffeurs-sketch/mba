@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { LoadError } from "@/components/ui/load-error";
 import { ConnectButton } from "@/components/connections/connect-button";
 import { createBrowserClient } from "@supabase/ssr";
 import { Topbar } from "@/components/layout/topbar";
@@ -19,6 +20,11 @@ interface FacultyMember {
 export default function CollaborationsPage() {
   const [faculty, setFaculty] = useState<FacultyMember[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const reportLoadError = (e: { message: string }) => {
+    console.error("load failed:", e.message);
+    setLoadError("Some information couldn't be loaded. Reload the page to try again.");
+  };
   const [search, setSearch] = useState("");
   const [connected, setConnected] = useState<Set<string>>(new Set());
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -33,13 +39,14 @@ export default function CollaborationsPage() {
     const { data: { user } } = await supabase.auth.getUser();
     setCurrentUserId(user?.id ?? null);
 
-    const { data } = await supabase
+    const { data, error: loadErr1 } = await supabase
       .from("profiles")
       .select("id, full_name, faculty_profiles(department, designation, research_areas, open_to_collaborate, open_to_collaboration)")
       .eq("role", "faculty");
+    if (loadErr1) reportLoadError(loadErr1);
 
     const mapped: FacultyMember[] = (data || [])
-      .map((p: any) => {
+      .map((p) => {
         const fp = Array.isArray(p.faculty_profiles) ? p.faculty_profiles[0] : p.faculty_profiles;
         return {
           id: p.id,
@@ -56,7 +63,7 @@ export default function CollaborationsPage() {
     setLoading(false);
   }, [supabase]);
 
-  useEffect(() => { fetchFaculty(); }, [fetchFaculty]);
+  useEffect(() => { queueMicrotask(fetchFaculty); }, [fetchFaculty]);
 
 
   const filtered = faculty.filter(f =>
@@ -69,6 +76,7 @@ export default function CollaborationsPage() {
     <>
       <Topbar title="Collaborations" subtitle="Connect with faculty open to research partnerships" />
       <main className="flex-1 p-6 space-y-6">
+        <LoadError message={loadError} />
         {/* Metrics */}
         <div className="grid grid-cols-3 gap-4">
           {[

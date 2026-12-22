@@ -6,7 +6,7 @@ import { Topbar } from "@/components/layout/topbar";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2, Plus, Trash2, ExternalLink, CheckCircle, AlertCircle } from "lucide-react";
-import { loadMyProfile } from "@/lib/my-profile";
+import { loadMyProfile, loadMyRoleProfile } from "@/lib/my-profile";
 
 const supabase = createBrowserClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -250,7 +250,7 @@ export default function StudentProfilePage() {
 
       const [profileRes, spRes] = await Promise.all([
         loadMyProfile(supabase, user.id),
-        supabase.from("student_profiles").select("*").eq("profile_id", user.id).single(),
+        loadMyRoleProfile(supabase, "student_profiles", user.id),
       ]);
 
       if (profileRes.data) {

@@ -1,4 +1,5 @@
 import { createAdminDataClient } from "@/lib/supabase/admin";
+import { UserActions } from "@/components/admin/user-actions";
 import { Users, GraduationCap, Trophy, FlaskConical, TrendingUp, Building2 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,17 @@ export default async function AdminUsersPage() {
     .limit(200);
 
   const all = users ?? [];
+
+  // Suspension and Verified badges come from migration 20261222000001; before it
+  // runs these queries fail and everyone shows as active and unverified.
+  const [susp, ...verifiedRes] = await Promise.all([
+    supabase.from("profiles").select("id").not("suspended_at", "is", null),
+    supabase.from("faculty_profiles").select("profile_id").eq("verified", true),
+    supabase.from("investor_profiles").select("profile_id").eq("verified", true),
+    supabase.from("organisation_profiles").select("profile_id").eq("verified", true),
+  ]);
+  const suspended = new Set((susp.data ?? []).map((r) => r.id as string));
+  const verified = new Set(verifiedRes.flatMap((r) => (r.data ?? []).map((x) => x.profile_id as string)));
   const counts: Record<string, number> = {};
   for (const u of all) counts[u.role] = (counts[u.role] ?? 0) + 1;
 
@@ -59,7 +71,7 @@ export default async function AdminUsersPage() {
         </div>
 
         {/* Table */}
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        <div className="bg-white border border-slate-200 rounded-2xl">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
@@ -67,11 +79,12 @@ export default async function AdminUsersPage() {
                 <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Email</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Role</th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Joined</th>
+                <th className="px-4 py-3"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {all.length === 0 ? (
-                <tr><td colSpan={4} className="text-center py-12 text-slate-400 text-sm">No users yet</td></tr>
+                <tr><td colSpan={5} className="text-center py-12 text-slate-400 text-sm">No users yet</td></tr>
               ) : (
                 all.map((u: { id: string; full_name: string; email: string; role: string; created_at: string }) => {
                   const cfg = roleConfig[u.role] ?? roleConfig.admin;
@@ -85,6 +98,8 @@ export default async function AdminUsersPage() {
                             <span className={`text-xs font-bold ${cfg.color}`}>{initials}</span>
                           </div>
                           <span className="font-medium text-slate-900">{u.full_name}</span>
+                          {verified.has(u.id) && <span className="text-[11px] bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded-full">Verified</span>}
+                          {suspended.has(u.id) && <span className="text-[11px] bg-red-50 text-red-700 px-1.5 py-0.5 rounded-full">Suspended</span>}
                         </div>
                       </td>
                       <td className="px-4 py-3.5 text-slate-500">{u.email}</td>
@@ -95,6 +110,9 @@ export default async function AdminUsersPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3.5 text-slate-400 text-xs">{timeAgo(u.created_at)}</td>
+                      <td className="px-4 py-3.5">
+                        <UserActions user={{ id: u.id, full_name: u.full_name, role: u.role, suspended: suspended.has(u.id), verified: verified.has(u.id) }} />
+                      </td>
                     </tr>
                   );
                 })
