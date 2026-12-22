@@ -4,8 +4,8 @@ import { useState, useEffect } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { Topbar } from "@/components/layout/topbar"
 import { ConnectionRequests } from "@/components/connections/connection-requests"
+import { ConnectButton } from "@/components/connections/connect-button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
 import {
   Users,
   GraduationCap,
@@ -68,7 +68,6 @@ export default function NetworkPage() {
   const [investors, setInvestors] = useState<Profile[]>([])
   const [connectionMap, setConnectionMap] = useState<Record<string, ConnectionStatus>>({})
   const [loading, setLoading] = useState(true)
-  const [connecting, setConnecting] = useState<Record<string, boolean>>({})
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -137,29 +136,6 @@ export default function NetworkPage() {
       map[c.requester_id === currentUserId ? c.recipient_id : c.requester_id] = c.status as ConnectionStatus
     }
     setConnectionMap(map)
-  }
-
-  async function handleConnect(recipientId: string) {
-    const status = connectionMap[recipientId] || "none"
-    if (status !== "none") return
-    setConnecting((prev) => ({ ...prev, [recipientId]: true }))
-    try {
-      const res = await fetch("/api/connections", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recipient_id: recipientId }),
-      })
-      if (res.ok) {
-        setConnectionMap((prev) => ({ ...prev, [recipientId]: "pending" }))
-      } else if (res.status === 409) {
-        // Already connected or pending (possibly they asked first): show the real status.
-        const body = await res.json().catch(() => null)
-        const existing = body?.connection?.status as ConnectionStatus | undefined
-        if (existing) setConnectionMap((prev) => ({ ...prev, [recipientId]: existing }))
-      }
-    } finally {
-      setConnecting((prev) => ({ ...prev, [recipientId]: false }))
-    }
   }
 
   function getSubtitle(person: Profile): string {
@@ -334,23 +310,12 @@ export default function NetworkPage() {
                       </div>
                       <div className="flex flex-col gap-1.5 flex-shrink-0">
                         {!isSelf && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleConnect(person.id)}
-                            disabled={status !== "none" || connecting[person.id]}
-                            className="text-xs"
-                          >
-                            {connecting[person.id] ? (
-                              <Loader2 className="w-3 h-3 animate-spin" />
-                            ) : status === "accepted" ? (
-                              "Connected"
-                            ) : status === "pending" ? (
-                              "Pending"
-                            ) : (
-                              "Connect"
-                            )}
-                          </Button>
+                          <ConnectButton
+                            targetId={person.id}
+                            targetName={person.full_name}
+                            status={status}
+                            onStatus={(st) => setConnectionMap((prev) => ({ ...prev, [person.id]: st }))}
+                          />
                         )}
                         <a href="/student/messages" className="text-xs text-indigo-600 hover:text-indigo-700 px-2 py-1 rounded hover:bg-slate-50">Message</a>
                       </div>

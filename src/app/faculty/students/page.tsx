@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { ConnectButton } from "@/components/connections/connect-button";
 import { createBrowserClient } from "@supabase/ssr";
 import { Topbar } from "@/components/layout/topbar";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Users, Search, Loader2, Handshake } from "lucide-react";
+import { Users, Search, Loader2 } from "lucide-react";
 
 interface Student {
   id: string;
@@ -21,7 +21,6 @@ export default function StudentsPage() {
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [connecting, setConnecting] = useState<string | null>(null);
   const [connected, setConnected] = useState<Set<string>>(new Set());
 
   const supabase = createBrowserClient(
@@ -55,19 +54,6 @@ export default function StudentsPage() {
 
   useEffect(() => { fetchStudents(); }, [fetchStudents]);
 
-  async function handleConnect(studentId: string) {
-    setConnecting(studentId);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      await supabase.from("connections").insert({
-        requester_id: user.id,
-        recipient_id: studentId,
-        status: "pending",
-      });
-      setConnected(prev => new Set([...prev, studentId]));
-    }
-    setConnecting(null);
-  }
 
   const filtered = students.filter(s =>
     s.full_name.toLowerCase().includes(search.toLowerCase()) ||
@@ -167,20 +153,13 @@ export default function StudentsPage() {
                     </div>
                   )}
 
-                  <Button
-                    size="sm"
-                    variant={connected.has(student.id) ? "outline" : "default"}
+                  <ConnectButton
+                    targetId={student.id}
+                    targetName={student.full_name}
+                    status={connected.has(student.id) ? "pending" : "none"}
+                    onStatus={(st) => { if (st !== "none") setConnected(prev => new Set([...prev, student.id])) }}
                     className="w-full"
-                    disabled={connected.has(student.id) || connecting === student.id}
-                    onClick={() => handleConnect(student.id)}>
-                    {connecting === student.id ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : connected.has(student.id) ? (
-                      <><Handshake className="w-4 h-4 mr-1" />Request Sent</>
-                    ) : (
-                      <><Handshake className="w-4 h-4 mr-1" />Connect</>
-                    )}
-                  </Button>
+                  />
                 </CardContent>
               </Card>
             ))}

@@ -23,8 +23,8 @@ const navByRole: Record<UserRole, NavItem[]> = {
     { label: "My Network", href: "/student/network", icon: Users },
     { label: "Mentors", href: "/student/mentors", icon: BookOpen },
     { label: "Opportunities", href: "/student/opportunities", icon: Briefcase },
-    { label: "Events & Clubs", href: "/student/events", icon: Calendar },
-    { label: "Co-founders", href: "/student/cofounders", icon: Handshake },
+    { label: "Events", href: "/student/events", icon: Calendar },
+    { label: "Startups & Co-founders", href: "/student/cofounders", icon: Handshake },
     { label: "Messages", href: "/student/messages", icon: MessageSquare },
   ],
   alumni: [

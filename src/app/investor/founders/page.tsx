@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { ConnectButton } from "@/components/connections/connect-button";
 import { createBrowserClient } from "@supabase/ssr";
 import { Topbar } from "@/components/layout/topbar";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Users, Search, Loader2, Handshake, Building2, Briefcase } from "lucide-react";
+import { Users, Search, Loader2, Building2, Briefcase } from "lucide-react";
 
 interface Founder {
   startupId: string;
@@ -24,7 +24,6 @@ export default function FoundersPage() {
   const [founders, setFounders] = useState<Founder[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [connecting, setConnecting] = useState<string | null>(null);
   const [connected, setConnected] = useState<Set<string>>(new Set());
 
   const supabase = createBrowserClient(
@@ -61,19 +60,6 @@ export default function FoundersPage() {
 
   useEffect(() => { fetchFounders(); }, [fetchFounders]);
 
-  async function handleConnect(founderId: string) {
-    setConnecting(founderId);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      await supabase.from("connections").insert({
-        requester_id: user.id,
-        recipient_id: founderId,
-        status: "pending",
-      });
-      setConnected(prev => new Set([...prev, founderId]));
-    }
-    setConnecting(null);
-  }
 
   const filtered = founders.filter(f =>
     f.founderName.toLowerCase().includes(search.toLowerCase()) ||
@@ -187,20 +173,13 @@ export default function FoundersPage() {
                     </div>
                   )}
 
-                  <Button
-                    size="sm"
-                    variant={connected.has(founder.founderId) ? "outline" : "default"}
+                  <ConnectButton
+                    targetId={founder.founderId}
+                    targetName={founder.founderName}
+                    status={connected.has(founder.founderId) ? "pending" : "none"}
+                    onStatus={(st) => { if (st !== "none") setConnected(prev => new Set([...prev, founder.founderId])) }}
                     className="w-full"
-                    disabled={connected.has(founder.founderId) || connecting === founder.founderId}
-                    onClick={() => handleConnect(founder.founderId)}>
-                    {connecting === founder.founderId ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : connected.has(founder.founderId) ? (
-                      <><Handshake className="w-4 h-4 mr-1" />Request Sent</>
-                    ) : (
-                      <><Handshake className="w-4 h-4 mr-1" />Connect</>
-                    )}
-                  </Button>
+                  />
                 </CardContent>
               </Card>
             ))}

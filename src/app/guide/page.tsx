@@ -219,7 +219,7 @@ const agents = [
       "Alumni who ticked 'Open to Mentor' — gets a prioritised list of students on the same career path they took",
       "Serial entrepreneur alumni — AI suggests student founders in adjacent spaces who would benefit from their experience",
     ],
-    caching: "Results cached in alumni_profiles.ai_recommendations. Re-runs when profile is updated.",
+    caching: "Results cached in alumni_profiles.ai_recommendations for 3 days; Refresh regenerates.",
   },
   {
     icon: "📚",
@@ -237,7 +237,7 @@ const agents = [
       "Faculty researching climate tech — AI surfaces cleantech VCs and corporates funding academic research",
       "Open-to-collaboration professor — students looking for dissertation supervisors are surfaced proactively",
     ],
-    caching: "Results cached in faculty_profiles.ai_recommendations.",
+    caching: "Results cached in faculty_profiles.ai_recommendations for 3 days; Refresh regenerates.",
   },
   {
     icon: "💰",
@@ -255,7 +255,7 @@ const agents = [
       "Impact investor — finds NGO and social enterprise founders from the alumni network",
       "Deep-tech VC — surfaces faculty research in AI/biotech with commercialisation potential",
     ],
-    caching: "Results cached in investor_profiles.ai_recommendations.",
+    caching: "Results cached in investor_profiles.ai_recommendations for 3 days; Refresh regenerates.",
   },
   {
     icon: "✉️",
@@ -433,7 +433,7 @@ export default function GuidePage() {
           />
           <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-800 flex items-start gap-2">
             <Zap className="w-4 h-4 mt-0.5 flex-shrink-0" />
-            <span><strong>Powered by OpenAI GPT-4o mini.</strong> All agents require an <code>OPENAI_API_KEY</code> environment variable set in Vercel. Without it, agents return a high-quality static fallback — the platform never breaks.</span>
+            <span><strong>Powered by OpenAI GPT-4o mini.</strong> All agents require an <code>OPENAI_API_KEY</code> environment variable set in Vercel. Without it, the advisors and introduction drafts show a clear &ldquo;try again&rdquo; message, and Career GPS shows a starter roadmap labelled as not personalised. Advisors recommend only real members, roles, events and startups on the platform.</span>
           </div>
           <div className="space-y-6 mt-8">
             {agents.map(agent => (

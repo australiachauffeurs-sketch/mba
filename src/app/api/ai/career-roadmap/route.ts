@@ -87,7 +87,7 @@ function buildStaticRoadmap(goal: string): CareerRoadmap {
   }
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -106,7 +106,8 @@ export async function GET() {
     }
 
     // Return cached roadmap if it exists
-    if (sp.career_roadmap) {
+    const refresh = new URL(req.url).searchParams.get("refresh") === "1"
+    if (sp.career_roadmap && (sp.career_roadmap as CareerRoadmap).isAIGenerated && !refresh) {
       return NextResponse.json(sp.career_roadmap as CareerRoadmap)
     }
 
@@ -194,12 +195,8 @@ export async function GET() {
     const hasValidKey = !!apiKey && apiKey.startsWith("sk-") && apiKey.length > 20
 
     if (!hasValidKey) {
-      const fallback = buildStaticRoadmap(goal)
-      await supabase.from("student_profiles").update({
-        career_roadmap: fallback,
-        career_roadmap_at: fallback.generatedAt,
-      }).eq("profile_id", user.id)
-      return NextResponse.json(fallback)
+      console.error("career-roadmap: OPENAI_API_KEY is not configured")
+      return NextResponse.json(buildStaticRoadmap(goal))
     }
 
     // Each generation costs OpenAI credits, so cap how often one user can trigger it.

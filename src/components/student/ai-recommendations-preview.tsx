@@ -1,23 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import Link from "next/link";
 import { Sparkles, Loader2, ArrowRight, UserPlus, Zap } from "lucide-react";
-import type { AIRecommendationsResponse } from "@/app/api/ai/recommendations/route";
+import { useAdvisor } from "@/components/ai/advisor-view";
 
 export function AIRecommendationsPreview({ hasGoal }: { hasGoal: boolean }) {
-  const [data, setData] = useState<AIRecommendationsResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!hasGoal) return;
-    setLoading(true);
-    fetch("/api/ai/recommendations")
-      .then(r => r.json())
-      .then(json => { if (!json.error) setData(json); })
-      .finally(() => setLoading(false));
-  }, [hasGoal]);
+  const { data, failure, loading, reload } = useAdvisor("/api/ai/recommendations", hasGoal);
 
   if (!hasGoal) {
     return (
@@ -44,7 +33,7 @@ export function AIRecommendationsPreview({ hasGoal }: { hasGoal: boolean }) {
         <CardContent className="p-10 flex flex-col items-center text-center">
           <Loader2 className="w-7 h-7 text-indigo-400 animate-spin mb-3" />
           <p className="text-sm font-medium text-slate-700">AI is building your recommendations…</p>
-          <p className="text-xs text-slate-400 mt-1">Scanning alumni, mentors & opportunities</p>
+          <p className="text-xs text-slate-400 mt-1">Matching you with alumni, mentors and roles on UniConnect</p>
         </CardContent>
       </Card>
     );
@@ -54,10 +43,10 @@ export function AIRecommendationsPreview({ hasGoal }: { hasGoal: boolean }) {
     return (
       <Card>
         <CardContent className="p-8 text-center">
-          <p className="text-sm text-slate-500">Could not load recommendations.</p>
-          <Link href="/student/ai-recommendations" className="text-sm text-indigo-600 hover:underline mt-2 block">
-            Try opening AI Advisor →
-          </Link>
+          <p className="text-sm text-slate-500">{failure?.message ?? "Could not load recommendations."}</p>
+          <button onClick={() => reload()} className="text-sm text-indigo-600 hover:underline mt-2">
+            Try again
+          </button>
         </CardContent>
       </Card>
     );
@@ -93,11 +82,11 @@ export function AIRecommendationsPreview({ hasGoal }: { hasGoal: boolean }) {
                 )}
                 <span className="text-xs text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">{item.catLabel}</span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5 leading-snug line-clamp-2">{item.why}</p>
+              <p className="text-xs text-slate-500 mt-0.5 leading-snug line-clamp-2">{item.why || item.description}</p>
             </div>
             <Link href="/student/ai-recommendations"
               className="flex-shrink-0 text-xs text-indigo-600 hover:text-indigo-700 font-medium whitespace-nowrap">
-              {item.action} →
+              {item.kind === "person" ? "Connect" : item.kind === "advice" ? "See more" : item.hrefLabel || "View"} →
             </Link>
           </CardContent>
         </Card>

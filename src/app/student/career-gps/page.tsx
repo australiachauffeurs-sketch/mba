@@ -176,11 +176,11 @@ export default function CareerGPSPage() {
   const [roadmapAttempted, setRoadmapAttempted] = useState(false);
   const [updates, setUpdates] = useState<CareerGpsUpdate[]>([]);
 
-  const generateRoadmap = useCallback(async (goal: string) => {
+  const generateRoadmap = useCallback(async (goal: string, refresh = false) => {
     setRoadmapLoading(true);
     setRoadmapAttempted(true);
     try {
-      const res = await fetch("/api/ai/career-roadmap");
+      const res = await fetch(`/api/ai/career-roadmap${refresh ? "?refresh=1" : ""}`);
       if (res.ok) {
         const data = await res.json();
         if (data && !data.error && data.phases) {
@@ -193,7 +193,7 @@ export default function CareerGPSPage() {
     } finally {
       setRoadmapLoading(false);
     }
-    // Client-side static fallback so the page never stays blank
+    // AI failed: show the starter template for this goal, clearly labelled as such (see banner below).
     setRoadmap(buildClientFallback(goal));
   }, []);
 
@@ -218,7 +218,8 @@ export default function CareerGPSPage() {
         if (sp.career_goal === "custom") setShowCustom(true);
         if (sp.custom_career_goal) setCustomGoal(sp.custom_career_goal);
         setStep("roadmap");
-        if (sp.career_roadmap) setRoadmap(sp.career_roadmap as CareerRoadmap);
+        // Saved templates from before are regenerated; only real AI roadmaps are reused.
+        if (sp.career_roadmap?.isAIGenerated) setRoadmap(sp.career_roadmap as CareerRoadmap);
       }
 
       setUpdates((updRes.data || []) as CareerGpsUpdate[]);
@@ -436,6 +437,20 @@ export default function CareerGPSPage() {
             <Pencil className="w-3.5 h-3.5" /> Change Goal
           </Button>
         </div>
+
+        {roadmap && !roadmap.isAIGenerated && !roadmapLoading && (
+          <div className="flex items-start justify-between gap-4 bg-amber-50 border border-amber-200 rounded-2xl px-5 py-4">
+            <div>
+              <p className="text-sm font-semibold text-amber-900">This is a starter roadmap, not a personalised one</p>
+              <p className="text-xs text-amber-800 mt-0.5">
+                We couldn&apos;t reach the AI just now, so this is the general plan for your goal. It doesn&apos;t use your profile or the people on UniConnect yet.
+              </p>
+            </div>
+            <Button size="sm" variant="outline" onClick={() => generateRoadmap(selectedGoal, true)} className="flex-shrink-0">
+              Try again
+            </Button>
+          </div>
+        )}
 
         {/* Roadmap banner */}
         <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl p-6 text-white">
