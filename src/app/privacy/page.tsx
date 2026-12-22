@@ -57,7 +57,7 @@ export default function PrivacyPage() {
         <li><strong>Supabase</strong>: database and authentication.</li>
         <li><strong>Vercel</strong>: website hosting.</li>
         <li><strong>OpenAI</strong>: generating AI recommendations, roadmaps and introduction drafts. When you use an AI feature, the relevant profile details are sent to OpenAI to produce the result.</li>
-        <li><strong>Resend</strong>: sending account emails.</li>
+        <li><strong>Brevo</strong>: sending account and notification emails.</li>
       </ul>
       <p>These providers may process data in countries other than your own.</p>
 

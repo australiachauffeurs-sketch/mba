@@ -6,24 +6,36 @@ interface SendEmailOptions {
   html: string
 }
 
-const FROM = `${process.env.EMAIL_FROM_NAME || "UniConnect"} <${process.env.EMAIL_FROM || "onboarding@resend.dev"}>`
+// Notification emails go through Brevo (BREVO_API_KEY), or Resend (RESEND_API_KEY) if
+// that is set instead. With neither, emails are skipped and the platform still works.
+// EMAIL_FROM must be an address on a domain verified with the provider.
+const FROM_NAME = process.env.EMAIL_FROM_NAME || "UniConnect"
+const FROM_EMAIL = process.env.EMAIL_FROM
 
 export async function sendEmail({ to, subject, html }: SendEmailOptions): Promise<void> {
-  const apiKey = process.env.RESEND_API_KEY
-  if (!apiKey) return // silently skip — platform works without email configured
-
+  // Names end up in the subject; strip line breaks so they can't add headers.
+  const cleanSubject = subject.replace(/[\r\n]+/g, " ").slice(0, 200)
   try {
-    await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      // Names end up in the subject; strip line breaks so they can't add headers.
-      body: JSON.stringify({ from: FROM, to, subject: subject.replace(/[\r\n]+/g, " ").slice(0, 200), html }),
-    })
-  } catch {
-    // never crash the main request flow due to email failure
+    if (process.env.BREVO_API_KEY && FROM_EMAIL) {
+      const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: { "api-key": process.env.BREVO_API_KEY, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ sender: { name: FROM_NAME, email: FROM_EMAIL }, to: [{ email: to }], subject: cleanSubject, htmlContent: html }),
+      })
+      if (!res.ok) console.error("Brevo email failed:", res.status, (await res.text()).slice(0, 300))
+      return
+    }
+    if (process.env.RESEND_API_KEY && FROM_EMAIL) {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: `${FROM_NAME} <${FROM_EMAIL}>`, to, subject: cleanSubject, html }),
+      })
+      if (!res.ok) console.error("Resend email failed:", res.status, (await res.text()).slice(0, 300))
+    }
+  } catch (e) {
+    // Never fail the main request because an email couldn't be sent.
+    console.error("email send failed:", (e as Error).message)
   }
 }
 
@@ -59,7 +71,7 @@ export function connectionRequestEmail(senderName: string, platformUrl: string) 
         <p style="margin:0 0 24px;color:#64748b;font-size:15px">
           <strong style="color:#1e293b">${esc(senderName)}</strong> wants to connect with you on UniConnect AI.
         </p>
-        <a href="${platformUrl}/student/network"
+        <a href="${platformUrl}/notifications"
           style="display:inline-block;background:#4f46e5;color:white;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:600;font-size:14px">
           View Request
         </a>
@@ -72,7 +84,7 @@ export function connectionRequestEmail(senderName: string, platformUrl: string) 
   }
 }
 
-export function connectionAcceptedEmail(acceptorName: string, platformUrl: string) {
+export function connectionAcceptedEmail(acceptorName: string, platformUrl: string, recipientRole = "student") {
   return {
     subject: `${acceptorName} accepted your connection request`,
     html: `
@@ -87,7 +99,7 @@ export function connectionAcceptedEmail(acceptorName: string, platformUrl: strin
         <p style="margin:0 0 24px;color:#64748b;font-size:15px">
           <strong style="color:#1e293b">${esc(acceptorName)}</strong> accepted your connection request. You can now message each other directly.
         </p>
-        <a href="${platformUrl}/student/messages"
+        <a href="${platformUrl}/${recipientRole}/messages"
           style="display:inline-block;background:#4f46e5;color:white;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:600;font-size:14px">
           Send a Message
         </a>
@@ -97,7 +109,7 @@ export function connectionAcceptedEmail(acceptorName: string, platformUrl: strin
   }
 }
 
-export function newMessageEmail(senderName: string, preview: string, platformUrl: string) {
+export function newMessageEmail(senderName: string, preview: string, platformUrl: string, recipientRole = "student") {
   return {
     subject: `New message from ${senderName} on UniConnect`,
     html: `
@@ -115,7 +127,7 @@ export function newMessageEmail(senderName: string, preview: string, platformUrl
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;margin-bottom:24px;color:#475569;font-size:14px;font-style:italic">
           "${esc(preview.length > 200 ? preview.slice(0, 200) + "…" : preview)}"
         </div>
-        <a href="${platformUrl}/student/messages"
+        <a href="${platformUrl}/${recipientRole}/messages"
           style="display:inline-block;background:#4f46e5;color:white;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:600;font-size:14px">
           Reply
         </a>

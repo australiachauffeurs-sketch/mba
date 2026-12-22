@@ -48,12 +48,12 @@ export async function PATCH(
     const [acceptorRes, requesterRes] = await Promise.all([
       supabase.from("profiles").select("full_name").eq("id", user.id).single(),
         // Email addresses are private, so look them up with the service client.
-      createServiceClient().from("profiles").select("email").eq("id", existing.requester_id).single(),
+      createServiceClient().from("profiles").select("email, role").eq("id", existing.requester_id).single(),
     ])
     const acceptorName = acceptorRes.data?.full_name ?? "Someone"
     const requesterEmail = requesterRes.data?.email
     if (requesterEmail) {
-      const { subject, html } = connectionAcceptedEmail(acceptorName, PLATFORM_URL)
+      const { subject, html } = connectionAcceptedEmail(acceptorName, PLATFORM_URL, requesterRes.data?.role === "admin" ? "student" : requesterRes.data?.role)
       await sendEmail({ to: requesterEmail, subject, html })
     }
   }
