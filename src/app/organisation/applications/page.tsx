@@ -13,6 +13,8 @@ const supabase = createBrowserClient(
 
 interface Application {
   id: string;
+  opportunity_id: string;
+  applicant_id: string;
   status: string;
   created_at: string;
   cover_letter: string;
@@ -20,6 +22,16 @@ interface Application {
   profiles: { full_name: string } | null;
   student_profiles: { headline: string; program: string } | null;
 }
+
+// Organisations review a copy of each application in opportunity_applications; the student
+// sees the original in applications, which uses its own status names. Keep both in step.
+const STUDENT_STATUS: Record<string, string> = {
+  pending: "applied",
+  reviewing: "reviewed",
+  shortlisted: "shortlisted",
+  accepted: "offered",
+  rejected: "rejected",
+};
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "bg-yellow-100 text-yellow-700",
@@ -37,13 +49,14 @@ export default function OrganisationApplicationsPage() {
   const [oppFilter, setOppFilter] = useState<string>("all");
   const [opportunities, setOpportunities] = useState<{ id: string; title: string }[]>([]);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async (uid: string) => {
     const [appsRes, oppsRes] = await Promise.all([
       supabase
         .from("opportunity_applications")
         // Applicant name and student details come through applicant_id; email addresses are private.
-        .select("id, status, created_at, cover_letter, opportunities(id, title, type), applicant:applicant_id(full_name, student_profiles(headline, program))")
+        .select("id, opportunity_id, applicant_id, status, created_at, cover_letter, opportunities(id, title, type), applicant:applicant_id(full_name, student_profiles(headline, program))")
         .eq("organisation_id", uid)
         .order("created_at", { ascending: false }),
       supabase.from("opportunities").select("id, title").eq("posted_by", uid).eq("open", true),
@@ -67,8 +80,26 @@ export default function OrganisationApplicationsPage() {
   }, [load]);
 
   async function updateStatus(appId: string, status: string) {
+    const app = apps.find(a => a.id === appId);
+    if (!app) return;
     setUpdatingId(appId);
-    await supabase.from("opportunity_applications").update({ status }).eq("id", appId);
+    setError(null);
+    const { error: orgError } = await supabase.from("opportunity_applications").update({ status }).eq("id", appId);
+    if (orgError) {
+      setError("Couldn't update the status. Please try again.");
+      setUpdatingId(null);
+      return;
+    }
+    // Mirror the decision onto the student's own application record.
+    const { error: studentError } = await supabase
+      .from("applications")
+      .update({ status: STUDENT_STATUS[status] ?? "applied" })
+      .eq("opportunity_id", app.opportunity_id)
+      .eq("applicant_id", app.applicant_id);
+    if (studentError) {
+      console.error("syncing student application status:", studentError.message);
+      setError("Status saved here, but the student may not see the change yet.");
+    }
     setApps(prev => prev.map(a => a.id === appId ? { ...a, status } : a));
     setUpdatingId(null);
   }
@@ -94,6 +125,7 @@ export default function OrganisationApplicationsPage() {
     <>
       <Topbar title="Applications" subtitle="Review and manage student applications" />
       <main className="flex-1 p-6 space-y-6">
+        {error && <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{error}</p>}
         {/* Filters */}
         <div className="flex gap-3 flex-wrap">
           {(["all", "pending", "reviewing", "shortlisted", "accepted", "rejected"] as const).map(s => (

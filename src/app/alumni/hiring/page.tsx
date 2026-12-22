@@ -120,7 +120,7 @@ export default function HiringPage() {
   }
 
   async function handleClose(id: string) {
-    await supabase.from("opportunities").update({ active: false }).eq("id", id)
+    await supabase.from("opportunities").update({ active: false, open: false }).eq("id", id)
     setPostings(prev => prev.map(p => p.id === id ? { ...p, active: false } : p))
   }
 

@@ -7,6 +7,7 @@ export async function GET() {
     .from("opportunities")
     .select("*, poster:posted_by(full_name, role)")
     .eq("active", true)
+    .not("open", "is", false)
     .order("created_at", { ascending: false })
   return NextResponse.json(data || [])
 }

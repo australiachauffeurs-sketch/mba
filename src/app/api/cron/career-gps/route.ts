@@ -86,7 +86,7 @@ async function runCareerGps(req: Request) {
     const [oppsRes, eventsRes] = await Promise.all([
       supabase.from("opportunities")
         .select("id, title, company, type, description, created_at")
-        .eq("active", true)
+        .eq("active", true).not("open", "is", false)
         .gte("created_at", sevenDaysAgo.toISOString()),
       supabase.from("events")
         .select("id, title, type, description, event_date, created_at")

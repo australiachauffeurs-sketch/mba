@@ -36,7 +36,7 @@ export default function CollaborationsPage() {
 
     const { data } = await supabase
       .from("profiles")
-      .select("id, full_name, faculty_profiles(department, designation, research_areas, collaboration)")
+      .select("id, full_name, faculty_profiles(department, designation, research_areas, open_to_collaborate, open_to_collaboration)")
       .eq("role", "faculty");
 
     const mapped: FacultyMember[] = (data || [])
@@ -48,7 +48,7 @@ export default function CollaborationsPage() {
           department: fp?.department ?? "",
           designation: fp?.designation ?? "",
           research_areas: fp?.research_areas ?? [],
-          collaboration: fp?.collaboration ?? false,
+          collaboration: Boolean(fp?.open_to_collaborate || fp?.open_to_collaboration),
         };
       })
       .filter(f => f.collaboration && f.id !== user?.id);

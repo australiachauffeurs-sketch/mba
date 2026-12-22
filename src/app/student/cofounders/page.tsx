@@ -11,12 +11,12 @@ type StudentProfile = {
   specialization?: string
   career_goal?: string
   skills?: string[]
-  bio?: string
 }
 
 type Profile = {
   id: string
   full_name: string
+  bio?: string | null
   student_profiles: StudentProfile | null
 }
 
@@ -59,7 +59,7 @@ export default function CofoundersPage() {
 
       const { data } = await supabase
         .from("profiles")
-        .select("id, full_name, student_profiles(program, specialization, career_goal, skills, bio)")
+        .select("id, full_name, bio, student_profiles(program, specialization, career_goal, skills)")
         .eq("role", "student")
 
       const founderProfiles = ((data || []) as Profile[]).filter(p => {
@@ -76,12 +76,13 @@ export default function CofoundersPage() {
   async function handleConnect(recipientId: string) {
     if (connecting[recipientId] || connected[recipientId]) return
     setConnecting(prev => ({ ...prev, [recipientId]: true }))
-    await fetch("/api/connections", {
+    const res = await fetch("/api/connections", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ recipient_id: recipientId })
     })
-    setConnected(prev => ({ ...prev, [recipientId]: true }))
+    // 409 = a request already exists between you, which still counts as reaching out.
+    if (res.ok || res.status === 409) setConnected(prev => ({ ...prev, [recipientId]: true }))
     setConnecting(prev => ({ ...prev, [recipientId]: false }))
   }
 
@@ -165,7 +166,7 @@ export default function CofoundersPage() {
                               <span key={s} className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">{s}</span>
                             ))}
                           </div>
-                          {sp?.bio && <p className="text-xs text-slate-600 mt-2 line-clamp-2">{sp.bio}</p>}
+                          {person.bio && <p className="text-xs text-slate-600 mt-2 line-clamp-2">{person.bio}</p>}
                         </div>
                         <Button
                           size="sm"

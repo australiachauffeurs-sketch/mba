@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     supabase.from("opportunities")
       .select("id, title, company, type, location")
       .or(`title.ilike.%${q}%,company.ilike.%${q}%,description.ilike.%${q}%`)
-      .eq("active", true)
+      .eq("active", true).not("open", "is", false)
       .limit(5),
     supabase.from("startups")
       .select("id, name, tagline, sector, stage")

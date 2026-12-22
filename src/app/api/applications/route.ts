@@ -55,20 +55,29 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "opportunity_id is required" }, { status: 400 })
   }
 
+  const { data: opp } = await supabase
+    .from("opportunities")
+    .select("posted_by, active, open, poster:posted_by(role)")
+    .eq("id", opportunityId)
+    .maybeSingle()
+  if (!opp) return NextResponse.json({ error: "Opportunity not found" }, { status: 404 })
+  // `active` and `open` are both "still accepting applications" (older screens set one, newer the other).
+  if (opp.active === false || opp.open === false) {
+    return NextResponse.json({ error: "This opportunity is no longer accepting applications" }, { status: 409 })
+  }
+
   const { data, error } = await supabase
     .from("applications")
     .insert({ opportunity_id: opportunityId, cover_note: coverNote, applicant_id: user.id, status: "applied" })
     .select()
     .single()
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+  if (error) {
+    if (error.code === "23505") return NextResponse.json({ error: "You've already applied" }, { status: 409 })
+    return NextResponse.json({ error: error.message }, { status: 400 })
+  }
 
   // Organisations review applications in opportunity_applications; copy it there
   // when the opportunity was posted by an organisation.
-  const { data: opp } = await supabase
-    .from("opportunities")
-    .select("posted_by, poster:posted_by(role)")
-    .eq("id", opportunityId)
-    .maybeSingle()
   const poster = (Array.isArray(opp?.poster) ? opp?.poster[0] : opp?.poster) as { role?: string } | null
   if (poster?.role === "organisation") {
     const { error: orgError } = await supabase

@@ -15,7 +15,17 @@ const supabase = createBrowserClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
-const OPP_TYPES = ["internship", "full-time", "part-time", "contract", "volunteer", "research", "workshop", "other"];
+const OPP_TYPES = [
+  { value: "internship", label: "Internship" },
+  { value: "fulltime", label: "Full-time" },
+  { value: "parttime", label: "Part-time" },
+  { value: "contract", label: "Contract" },
+  { value: "volunteer", label: "Volunteer" },
+  { value: "research", label: "Research" },
+  { value: "workshop", label: "Workshop" },
+  { value: "other", label: "Other" },
+];
+const typeLabel = (t: string) => OPP_TYPES.find(o => o.value === t)?.label ?? t;
 const INDUSTRIES = [
   "Technology", "Finance", "Consulting", "Healthcare", "Education", "Media", "Retail",
   "Manufacturing", "Real Estate", "Government", "Non-profit", "Legal", "Other",
@@ -119,6 +129,7 @@ export default function OrganisationOpportunitiesPage() {
         requirements: editing.requirements || "",
         benefits: editing.benefits || "",
         open: editing.open !== false,
+        active: editing.open !== false,
       };
 
       if (editId) {
@@ -147,7 +158,7 @@ export default function OrganisationOpportunitiesPage() {
   }
 
   async function toggleOpen(o: Opp) {
-    await supabase.from("opportunities").update({ open: !o.open }).eq("id", o.id);
+    await supabase.from("opportunities").update({ open: !o.open, active: !o.open }).eq("id", o.id);
     setOpps(prev => prev.map(p => p.id === o.id ? { ...p, open: !p.open } : p));
   }
 
@@ -188,7 +199,7 @@ export default function OrganisationOpportunitiesPage() {
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">Type</label>
                     <Select value={editing.type} onChange={e => setEditing(p => ({ ...p, type: e.target.value }))}>
-                      {OPP_TYPES.map(t => <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>)}
+                      {OPP_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                     </Select>
                   </div>
                   <div>
@@ -315,7 +326,7 @@ function OppCard({ opp, onEdit, onDelete, onToggle }: { opp: Opp; onEdit: (o: Op
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <p className="font-semibold text-slate-900">{opp.title}</p>
-            <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">{opp.type}</span>
+            <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">{typeLabel(opp.type)}</span>
             <span className={`text-xs px-2 py-0.5 rounded-full ${opp.open ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-500"}`}>
               {opp.open ? "Open" : "Closed"}
             </span>

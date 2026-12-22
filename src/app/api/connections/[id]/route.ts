@@ -20,30 +20,35 @@ export async function PATCH(
     return NextResponse.json({ error: "Invalid status" }, { status: 400 })
   }
 
-  // Fetch connection first to get requester_id for email
+  // Only the recipient can answer, and only while the request is still pending.
   const { data: existing } = await supabase
     .from("connections")
-    .select("requester_id")
+    .select("requester_id, status")
     .eq("id", id)
     .eq("recipient_id", user.id)
-    .single()
+    .maybeSingle()
+  if (!existing) return NextResponse.json({ error: "Request not found" }, { status: 404 })
+  if (existing.status !== "pending") {
+    return NextResponse.json({ error: `This request was already ${existing.status}` }, { status: 409 })
+  }
 
   const { data, error } = await supabase
     .from("connections")
     .update({ status })
     .eq("id", id)
     .eq("recipient_id", user.id)
+    .eq("status", "pending")
     .select()
     .single()
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 })
 
   // Email the requester when their request is accepted
-  if (status === "accepted" && existing?.requester_id) {
+  if (status === "accepted") {
     const [acceptorRes, requesterRes] = await Promise.all([
       supabase.from("profiles").select("full_name").eq("id", user.id).single(),
-      // Email addresses are private, so look them up with the service client.
-    createServiceClient().from("profiles").select("email").eq("id", existing.requester_id).single(),
+        // Email addresses are private, so look them up with the service client.
+      createServiceClient().from("profiles").select("email").eq("id", existing.requester_id).single(),
     ])
     const acceptorName = acceptorRes.data?.full_name ?? "Someone"
     const requesterEmail = requesterRes.data?.email

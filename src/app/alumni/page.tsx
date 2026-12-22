@@ -1,4 +1,5 @@
 import { Topbar } from "@/components/layout/topbar";
+import { ConnectionRequests } from "@/components/connections/connection-requests";
 import { Card, CardContent } from "@/components/ui/card";
 import { Users, Briefcase, BookOpen, ArrowRight, Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -13,6 +14,7 @@ export default async function AlumniDashboard() {
     <>
       <Topbar title="Alumni Dashboard" subtitle={`Welcome back, ${firstName} — give back to your network`} />
       <main className="flex-1 p-6 space-y-6">
+        <ConnectionRequests />
         <div className="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-2xl p-6 text-white">
           <div className="flex items-start gap-3">
             <Sparkles className="w-6 h-6 mt-0.5 flex-shrink-0" />

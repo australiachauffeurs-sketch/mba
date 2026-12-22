@@ -38,7 +38,7 @@ export default function ResearchPage() {
     const { data: fp } = await supabase
       .from("faculty_profiles")
       .select("research_areas")
-      .eq("id", user.id)
+      .eq("profile_id", user.id)
       .single();
 
     setResearchAreas(fp?.research_areas ?? []);
@@ -72,7 +72,7 @@ export default function ResearchPage() {
     setSavingAreas(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      await supabase.from("faculty_profiles").update({ research_areas: researchAreas }).eq("id", user.id);
+      await supabase.from("faculty_profiles").update({ research_areas: researchAreas }).eq("profile_id", user.id);
     }
     setSavingAreas(false);
   }

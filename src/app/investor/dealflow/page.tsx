@@ -47,11 +47,11 @@ export default function DealFlowPage() {
 
     const { data: ip } = await supabase
       .from("investor_profiles")
-      .select("sectors, stage_focus")
-      .eq("id", user.id)
+      .select("industries, stage_focus")
+      .eq("profile_id", user.id)
       .single();
 
-    const sectors: string[] = ip?.sectors ?? [];
+    const sectors: string[] = ip?.industries ?? [];
     const stages: string[] = ip?.stage_focus ?? [];
     setInvestorSectors(sectors);
     setInvestorStages(stages);

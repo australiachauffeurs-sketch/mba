@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { Topbar } from "@/components/layout/topbar"
+import { ConnectionRequests } from "@/components/connections/connection-requests"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import {
@@ -27,7 +28,7 @@ type FacultyProfile = {
   department?: string
   designation?: string
   research_areas?: string[]
-  collaboration?: boolean
+  open_to_collaborate?: boolean
 }
 
 type InvestorProfile = {
@@ -89,7 +90,7 @@ export default function NetworkPage() {
         supabase
           .from("profiles")
           .select(
-            "id, full_name, role, faculty_profiles(department, designation, research_areas, collaboration)"
+            "id, full_name, role, faculty_profiles(department, designation, research_areas, open_to_collaborate)"
           )
           .eq("role", "faculty"),
         supabase
@@ -125,6 +126,19 @@ export default function NetworkPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Re-read statuses after the user accepts or declines a request.
+  async function refreshConnections() {
+    if (!currentUserId) return
+    const res = await fetch("/api/connections")
+    if (!res.ok) return
+    const connections: ConnectionRow[] = await res.json()
+    const map: Record<string, ConnectionStatus> = {}
+    for (const c of connections) {
+      map[c.requester_id === currentUserId ? c.recipient_id : c.requester_id] = c.status as ConnectionStatus
+    }
+    setConnectionMap(map)
+  }
+
   async function handleConnect(recipientId: string) {
     const status = connectionMap[recipientId] || "none"
     if (status !== "none") return
@@ -137,6 +151,11 @@ export default function NetworkPage() {
       })
       if (res.ok) {
         setConnectionMap((prev) => ({ ...prev, [recipientId]: "pending" }))
+      } else if (res.status === 409) {
+        // Already connected or pending (possibly they asked first): show the real status.
+        const body = await res.json().catch(() => null)
+        const existing = body?.connection?.status as ConnectionStatus | undefined
+        if (existing) setConnectionMap((prev) => ({ ...prev, [recipientId]: existing }))
       }
     } finally {
       setConnecting((prev) => ({ ...prev, [recipientId]: false }))
@@ -205,6 +224,9 @@ export default function NetworkPage() {
     <div className="min-h-screen bg-slate-50">
       <Topbar title="Network" subtitle="Connect with alumni, faculty, and investors" />
       <main className="max-w-5xl mx-auto px-4 py-8">
+        <div className="mb-6">
+          <ConnectionRequests onAnswered={refreshConnections} />
+        </div>
         {/* Metric cards */}
         <div className="grid grid-cols-4 gap-4 mb-6">
           {[

@@ -126,7 +126,7 @@ export async function GET() {
         .limit(20),
       supabase.from("opportunities")
         .select("id, title, company, type, description")
-        .eq("active", true)
+        .eq("active", true).not("open", "is", false)
         .order("created_at", { ascending: false })
         .limit(20),
       supabase.from("events")

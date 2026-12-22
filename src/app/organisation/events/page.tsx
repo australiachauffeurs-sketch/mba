@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { createBrowserClient } from "@supabase/ssr";
+import { EVENT_TYPES, eventTypeInfo } from "@/lib/event-types";
 import { Topbar } from "@/components/layout/topbar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,6 @@ const supabase = createBrowserClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
-const EVENT_TYPES = ["workshop", "seminar", "networking", "hackathon", "recruitment", "webinar", "conference", "social", "other"];
 
 interface EventItem {
   id: string;
@@ -218,7 +218,7 @@ export default function OrganisationEventsPage() {
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">Event Type</label>
                     <Select value={editing.event_type} onChange={e => setEditing(p => ({ ...p, event_type: e.target.value }))}>
-                      {EVENT_TYPES.map(t => <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>)}
+                      {EVENT_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                     </Select>
                   </div>
                   <div>
@@ -336,7 +336,7 @@ function EventCard({ ev, onEdit, onDelete }: { ev: EventItem; onEdit: (e: EventI
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <p className="font-semibold text-slate-900 truncate">{ev.title}</p>
-            <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full flex-shrink-0">{ev.event_type}</span>
+            <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full flex-shrink-0">{eventTypeInfo(ev.event_type).label}</span>
           </div>
           {ev.description && <p className="text-sm text-slate-500 mt-1 line-clamp-2">{ev.description}</p>}
           <div className="flex items-center gap-4 mt-2 flex-wrap">

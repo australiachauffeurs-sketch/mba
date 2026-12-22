@@ -5,6 +5,7 @@ import { Topbar } from "@/components/layout/topbar"
 import { Card, CardContent } from "@/components/ui/card"
 import { Bell, Loader2, CheckCheck, Users, MessageSquare, BookOpen, Briefcase } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { ConnectionRequests } from "@/components/connections/connection-requests"
 
 type Notification = {
   id: string
@@ -72,6 +73,8 @@ export default function NotificationsPage() {
             </Button>
           )}
         </div>
+
+        <ConnectionRequests />
 
         {loading ? (
           <div className="flex items-center justify-center py-20">
